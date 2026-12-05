@@ -6,6 +6,7 @@ import io
 import json
 import zipfile
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -167,7 +168,7 @@ def export_workspace(user: CsrfUser, db: Db) -> Response:
         "account": {"email": user.email, "display_name": user.display_name, "locale": user.locale},
     }
     for model in model_types:
-        rows = db.scalars(select(model).where(model.workspace_id == workspace_id)).all()
+        rows: Sequence[Any] = db.scalars(select(model).where(model.workspace_id == workspace_id)).all()
         payload[model.__tablename__] = [
             {
                 column.name: (

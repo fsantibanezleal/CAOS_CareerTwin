@@ -165,13 +165,13 @@ def test_postgres_image_preserves_verifiable_collation_provenance() -> None:
     dockerfile = (repository_root / "docker" / "postgres" / "Dockerfile").read_text()
     assert (
         "cgr.dev/chainguard/wolfi-base:latest@sha256:"
-        "08df5982c3d27e70a4ce1607e3bb9af09d746f8722cf135a7694afef879fc5a2"
+        "cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd"
         in dockerfile
     )
-    assert "POSTGRES_VERSION=17.11" in dockerfile
+    assert "POSTGRES_VERSION=17.12" in dockerfile
     assert (
-        "POSTGRES_SHA256=dd27f2b3c59e73ed14aa3324901242bf"
-        "69a032a6347805f274e6260322d42979"
+        "POSTGRES_SHA256=9cf136a703d8ee2f83465c43be4e9e8e"
+        "7930c82b0bfba13be7e2537be769ac55"
         in dockerfile
     )
     runtime_stage = dockerfile.split("FROM ${WOLFI_IMAGE}", maxsplit=2)[-1]
