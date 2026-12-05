@@ -4,6 +4,14 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
 
 ## [Unreleased]
 
+### Security
+
+- Refresh both container images (issue #288): current Wolfi and Python base digests, every database apk pin,
+  PostgreSQL 17.12 from its checksum-pinned archive, gosu 1.20; both pass the Grype high-severity gate with an
+  empty VEX document.
+- The application runtime moves to Python 3.15 (Chainguard's `latest`); CI runs on 3.15.2 to match, and the image
+  build fails if pip survives in the runtime.
+
 ## [0.17.000] - 2026-10-04
 
 ### Added
