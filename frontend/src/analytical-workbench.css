@@ -5,6 +5,10 @@
 .visual-toolbar .segmented { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
 .visual-toolbar .segmented button { flex: none; }
 .chart-warning { overflow-wrap: anywhere; }
+.artifact-grid pre { font-size: var(--text-xs); }
+.td-map { overflow: auto; overscroll-behavior: contain; }
+.pay-unit-control { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; font-size: var(--text-xs); }
+.pay-unit-control select { min-width: 0; max-width: 100%; width: auto; font-size: var(--text-xs); padding: 4px 8px; }
 .shell-main { scroll-padding-top: 70px; }
 .workbench-panel .panel-header { margin-bottom: var(--space-4); }
 .landscape-chart { height: clamp(320px, 54dvh, 780px); min-height: 0; }

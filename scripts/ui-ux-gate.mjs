@@ -79,6 +79,9 @@ async function wheelEnd(page, selector) {
 }
 
 async function fit(page, label) {
+  // A valid viewport can still contain only a loading placeholder. Wait for actual
+  // async panel content before layout/accessibility measurements and screenshots.
+  await page.waitForFunction(() => ![...document.querySelectorAll('.page-contained .state-message[role="status"]')].some((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'), undefined, { timeout: 20000 })
   const state = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewportWidth: innerWidth, viewportHeight: innerHeight }))
   assert.equal(state.width, state.viewportWidth, `${label}: fixed document width`)
   assert.equal(state.height, state.viewportHeight, `${label}: fixed document height`)
@@ -236,8 +239,10 @@ try {
       await page.screenshot({ path: `${output}${id}-admin.png`, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] })
       await page.keyboard.press('Control+k')
       await page.locator('.chat-drawer.open').waitFor()
+      await page.waitForFunction(() => document.querySelector('.chat-drawer.open textarea') === document.activeElement, undefined, { timeout: 3000 })
       assert(await page.getByRole('textbox', { name: /^(Message|Mensaje)$/ }).evaluate((el) => el === document.activeElement), 'Chat command focuses message input')
       await page.keyboard.press('Escape')
+      await page.locator('.chat-drawer.open').waitFor({ state: 'detached', timeout: 3000 })
       assert.equal(await page.locator('.chat-drawer.open').count(), 0, 'Chat closes with Escape')
       assert(await page.locator('.chat-drawer').evaluate((el) => el.inert), 'Closed chat is excluded from keyboard navigation')
       const count = accessibilityFailures.length - initialAccessibilityFailures

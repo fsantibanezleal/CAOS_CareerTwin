@@ -18,6 +18,7 @@ export type RolePoint = {
   fit: number
   askLow: number
   askHigh: number
+  unit: { currency: string; basis: string; period: string }
   floor?: number
   centralLow?: number
   centralHigh?: number
@@ -30,7 +31,20 @@ export type RolePoint = {
   gaps: number
 }
 
-type Pay = { ask_low?: number; ask_high?: number; floor?: number; central_low?: number; central_high?: number }
+type Pay = { ask_low?: number; ask_high?: number; floor?: number; central_low?: number; central_high?: number; currency?: string; basis?: string; period?: string }
+
+/** Exact comparison groups only: no inferred currency, FX or gross/net conversion. */
+export function payUnitKey(unit: RolePoint['unit']): string {
+  return `${unit.currency}|${unit.basis}|${unit.period}`
+}
+
+function explicitPayUnit(pay: Pay): RolePoint['unit'] | undefined {
+  const currency = typeof pay.currency === 'string' ? pay.currency.trim().toUpperCase() : ''
+  const basis = typeof pay.basis === 'string' ? pay.basis.trim().toLowerCase() : ''
+  const periods: Record<string, string> = { month: 'month', monthly: 'month', year: 'year', yearly: 'year', annual: 'year', annually: 'year', week: 'week', weekly: 'week', day: 'day', daily: 'day', hour: 'hour', hourly: 'hour', fortnight: 'fortnight', fortnightly: 'fortnight' }
+  const period = periods[typeof pay.period === 'string' ? pay.period.trim().toLowerCase() : '']
+  return /^[A-Z]{3}$/.test(currency) && ['net', 'gross'].includes(basis) && period ? { currency, basis, period } : undefined
+}
 
 const num = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
 
@@ -44,7 +58,8 @@ export function rolePoints(opportunities: Opportunity[], runs: Map<string, Match
     const pay = (opportunity.compensation ?? {}) as Pay
     const askLow = num(pay.ask_low)
     const askHigh = num(pay.ask_high)
-    if (run?.score == null || askLow === undefined || askHigh === undefined) {
+    const unit = explicitPayUnit(pay)
+    if (run?.score == null || askLow === undefined || askHigh === undefined || askLow < 0 || askHigh < askLow || !unit) {
       unplaced.push(opportunity)
       continue
     }
@@ -57,6 +72,7 @@ export function rolePoints(opportunities: Opportunity[], runs: Map<string, Match
       fit: Math.round(run.score * 100),
       askLow,
       askHigh,
+      unit,
       floor: num(pay.floor),
       centralLow: num(pay.central_low),
       centralHigh: num(pay.central_high),
@@ -103,22 +119,27 @@ export function mapDomain(points: RolePoint[]): MapDomain {
  * Horizontal offsets, in pixels, that set points closer than `gap` side by side instead of one
  * over another. Three roles at 96% and 99% fit drew their ranges on the same line.
  */
-export function dodge(xs: number[], gap = 18): number[] {
+export function dodge(xs: number[], gap = 18, bounds?: { min: number; max: number }): number[] {
+  if (bounds && xs.length > 1) gap = Math.min(gap, Math.max(0, (bounds.max - bounds.min) / (xs.length - 1)))
   const order = xs.map((x, index) => ({ x, index })).sort((a, b) => a.x - b.x)
   const offsets = new Array<number>(xs.length).fill(0)
-  let cluster: typeof order = []
-  const flush = () => {
-    cluster.forEach((item, position) => {
-      offsets[item.index] = (position - (cluster.length - 1) / 2) * gap
-    })
-    cluster = []
+  // Pool-adjacent-violators on x[i] - i*gap gives the minimum squared
+  // displacement with global spacing, including formerly overlapping clusters.
+  const blocks: { start: number; end: number; sum: number; count: number }[] = []
+  for (const [index, item] of order.entries()) {
+    blocks.push({ start: index, end: index, sum: item.x - index * gap, count: 1 })
+    while (blocks.length > 1) {
+      const last = blocks.at(-1)!, previous = blocks.at(-2)!
+      if (previous.sum / previous.count <= last.sum / last.count) break
+      blocks.splice(-2, 2, { start: previous.start, end: last.end, sum: previous.sum + last.sum, count: previous.count + last.count })
+    }
   }
-  for (const item of order) {
-    const last = cluster.at(-1)
-    if (last && item.x - last.x >= gap) flush()
-    cluster.push(item)
+  for (const block of blocks) for (let index = block.start; index <= block.end; index += 1) {
+    const item = order[index]!
+    const mean = block.sum / block.count
+    const bounded = bounds ? Math.max(bounds.min, Math.min(bounds.max - (xs.length - 1) * gap, mean)) : mean
+    offsets[item.index] = bounded + index * gap - item.x
   }
-  flush()
   return offsets
 }
 
@@ -153,7 +174,10 @@ export function placeLabels(marks: LabelMark[], bounds: Rect, charWidth = 7, lin
     ]
     const inside = (rect: Rect) => rect.left >= bounds.left && rect.right <= bounds.right && rect.top >= bounds.top && rect.bottom <= bounds.bottom
     const clear = (rect: Rect) => ![...obstacles, ...placed].some((other) => overlaps(rect, other))
-    const choice = candidates.find((candidate) => inside(candidate.rect) && clear(candidate.rect)) ?? candidates.find((candidate) => inside(candidate.rect)) ?? candidates[2]!
+    for (let step = 1; step <= 8; step += 1) candidates.push(vertical(mark.top - 9 - step * lineHeight), vertical(mark.bottom + 19 + step * lineHeight))
+    const choice = candidates.find((candidate) => inside(candidate.rect) && clear(candidate.rect))
+    // Dense views retain every keyboard/pointer mark and tooltip, not overlapping labels.
+    if (!choice) continue
     placed.push(choice.rect)
     result.set(mark.id, choice)
   }

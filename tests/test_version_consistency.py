@@ -46,6 +46,7 @@ DECLARATIONS = {
     "frontend/package.json": lambda: _json_version("frontend/package.json"),
     "frontend/package-lock.json": lambda: _json_version("frontend/package-lock.json"),
     "extension/manifest.json": lambda: _json_version("extension/manifest.json"),
+    "extension display version": lambda: json.loads((REPO_ROOT / "extension/manifest.json").read_text(encoding="utf-8"))["version_name"],
 }
 
 
@@ -53,7 +54,7 @@ DECLARATIONS = {
 def test_declaration_matches_version_file(source: str) -> None:
     """Each declared version equals the contents of VERSION."""
     expected = _expected()
-    if source != "backend/careertwin/__init__.py":
+    if source not in {"backend/careertwin/__init__.py", "extension display version"}:
         expected = ".".join(str(int(part)) for part in expected.split("."))
     actual = DECLARATIONS[source]()
     assert actual == expected, (

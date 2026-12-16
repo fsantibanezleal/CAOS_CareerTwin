@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { englishDomainLabels, spanishDomainLabels } from './domain-labels'
 
 export type Locale = 'en' | 'es'
 type TranslationValues = Record<string, string | number>
@@ -9,6 +10,10 @@ type TranslationValues = Record<string, string | number>
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export const spanishMessages: Record<string, string> = {
+  'Salary comparison units': 'Unidades de comparación salarial',
+  'Only matching currency, pay basis, and period share an axis. No conversion is applied.': 'Solo se comparan en un eje la misma moneda, base y periodo. No se aplica conversión.',
+  'A plotted role needs a match run, salary range, currency, pay basis, and period.': 'Un cargo necesita una coincidencia, un rango salarial, moneda, base y periodo para mostrarse en el gráfico.',
+  'Not drawn, missing a match, valid salary range, or explicit salary units: {roles}': 'Sin graficar por falta de coincidencia, rango válido o unidades salariales explícitas: {roles}',
   'Find a landscape signal': 'Buscar una señal del panorama',
   'Minimum saved roles': 'Mínimo de cargos guardados',
   'Landscape display': 'Vista del panorama',
@@ -1231,7 +1236,8 @@ function detectedLocale(): Locale {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function translate(locale: Locale, key: string, values?: TranslationValues): string {
-  const message = locale === 'es' ? spanishMessages[key] ?? key : key
+  const english = englishDomainLabels[key] ?? key
+  const message = locale === 'es' ? spanishDomainLabels[key] ?? spanishMessages[english] ?? spanishMessages[key] ?? english : english
   return interpolate(message, values)
 }
 

@@ -7,6 +7,20 @@ import { MatchWaterfall, OpportunityLandscape, OpportunityNetwork, ProfessionalN
 const captureSigmaSettings = vi.hoisted(() => vi.fn())
 afterEach(cleanup)
 
+it('localizes typed graph values while preserving canonical node labels', () => {
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+  stubTokens()
+  const data = { nodes: [{ id: 'mode', type: 'work_mode', label: 'hybrid', status: 'active', importance: ['required'] }], edges: [] }
+  render(<I18nProvider initial="es"><OpportunityNetwork data={data} /></I18nProvider>)
+  fireEvent.click(screen.getByRole('button', { name: 'Tabla' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Híbrido' }))
+  const inspector = screen.getByRole('complementary')
+  expect(within(inspector).getByText('Activo')).toBeInTheDocument()
+  expect(within(inspector).getByText('Obligatorio')).toBeInTheDocument()
+  expect(data.nodes[0]?.label).toBe('hybrid')
+  expect(data.nodes[0]?.status).toBe('active')
+})
+
 vi.mock('./EChart', () => ({
   EChart: ({ ariaLabel }: { ariaLabel: string }) => <div role="img" aria-label={ariaLabel} />,
 }))
@@ -111,9 +125,9 @@ describe('decision-grade visual fallbacks', () => {
       warning: 'Counts describe only saved opportunities.',
     }
     renderEnglish(<OpportunityLandscape data={data} />)
-    expect(screen.getByRole('img', { name: 'skills across saved opportunity research' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Skills across saved opportunity research' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Seniority' }))
-    expect(screen.getByRole('img', { name: 'seniority across saved opportunity research' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Seniority across saved opportunity research' })).toBeInTheDocument()
     fireEvent.click(screen.getByText('Read this landscape as a table'))
     expect(screen.getByRole('cell', { name: 'Senior' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Industries' }))

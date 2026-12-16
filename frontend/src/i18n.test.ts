@@ -3,8 +3,22 @@ import { extname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import { spanishMessages, translate } from './i18n'
+import { englishDomainLabels, spanishDomainLabels } from './domain-labels'
 
 describe('Spanish coverage', () => {
+  it('translates persisted enums, graph relationships and artifact types without changing their keys', () => {
+    for (const [key, label] of Object.entries(englishDomainLabels)) {
+      expect(translate('en', key)).toBe(label)
+      expect(spanishDomainLabels[key], key).toBeTruthy()
+      expect(translate('es', key)).toBe(spanishDomainLabels[key])
+    }
+    expect(translate('es', 'remote')).toBe('Remoto')
+    expect(translate('es', 'confirmed')).toBe('Confirmado')
+    expect(translate('es', 'cover letter')).toBe('Carta de presentación')
+    expect(translate('en', 'Synthetic employer 12')).toBe('Synthetic employer 12')
+    expect(translate('es', 'Synthetic employer 12')).toBe('Synthetic employer 12')
+  })
+
   it('covers every literal translation key used by the interface', () => {
     const sourceRoot = join(process.cwd(), 'src')
     const files = readdirSync(sourceRoot, { recursive: true })
