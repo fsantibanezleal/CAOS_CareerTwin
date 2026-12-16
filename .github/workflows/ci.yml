@@ -7,7 +7,7 @@ on:
       validation_scope:
         description: Use frontend only when backend evidence is independently verified
         type: choice
-        options: [all, frontend]
+        options: [all, frontend, backend]
         default: all
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -75,6 +75,7 @@ jobs:
       - run: python scripts/representative-load.py
       - run: python -m pip check
   frontend:
+    if: github.event_name != 'workflow_dispatch' || inputs.validation_scope != 'backend'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:

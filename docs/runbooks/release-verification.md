@@ -60,6 +60,9 @@ trunk pushes and default manual runs retain the full checks. Record the reused r
 targeted evidence explicitly; a frontend-only result is not a backend acceptance result.
 The full backend job reuses the same pinned PostgreSQL build cache as the container-security
 workflow; readiness, collation, migration and database contracts are still executed.
+Manual `validation_scope=backend` symmetrically runs backend/guards while reusing independently
+verified, unchanged frontend evidence. Neither scoped mode replaces the dependency/secret or
+final-image security gates. Record all reused revisions and source-tree identities.
 
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only
