@@ -26,6 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # ubuntu-latest uses Engine 29/containerd: native BuildKit supports the GHA cache.
+          # Reuse it instead of pulling another BuildKit daemon from rate-limited Docker Hub.
+          driver: docker
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -34,11 +38,9 @@ jobs:
           tags: ${{ matrix.image }}:ci
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-      - name: Verify PostgreSQL privilege dropping
+      - name: Verify PostgreSQL initialization and persistence
         if: matrix.name == 'postgres'
-        run: |
-          test "$(docker run --rm --entrypoint gosu careertwin-db:ci postgres id -u)" = "70"
-          test "$(docker run --rm --entrypoint gosu careertwin-db:ci postgres:postgres id -g)" = "70"
+        run: bash scripts/verify-postgres-image.sh careertwin-db:ci
       - id: grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
@@ -51,7 +53,7 @@ jobs:
           cache-db: true
           vex: security/openvex.json
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
-        if: always()
+        if: always() && steps.grype.outputs.sarif != ''
         with:
           sarif_file: grype-${{ matrix.name }}.sarif
           category: container-${{ matrix.name }}

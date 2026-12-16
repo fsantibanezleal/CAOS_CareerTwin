@@ -6,6 +6,13 @@ ARG POSTGRES_VERSION=17.12
 ARG POSTGRES_SHA256=9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55
 ARG PGVECTOR_COMMIT=8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
 ARG PGVECTOR_SHA256=d076a3098010905fd60256649327809651f6288327db6413f0938305f62ea299
+ARG ENTRYPOINT_COMMIT=5f4fd2610c1a678ef1bc7ec2962e39f32d895387
+ARG ENTRYPOINT_SHA256=8f8c9ccf8f7040f7d3493f4e0d3c402db9eecc1a32e03cef04da3e429f742c70
+
+ADD --checksum=sha256:${ENTRYPOINT_SHA256} \
+    https://raw.githubusercontent.com/docker-library/postgres/${ENTRYPOINT_COMMIT}/docker-entrypoint.sh \
+    /usr/bin/docker-entrypoint.sh
+RUN chmod 755 /usr/bin/docker-entrypoint.sh
 
 RUN apk add --no-cache \
         build-base=1-r11 \
@@ -20,7 +27,6 @@ RUN apk add --no-cache \
         lz4-dev=1.11.1-r0 \
         openssl-dev=3.6.5-r7 \
         perl=5.44.0-r5 \
-        postgresql-17-oci-entrypoint=17.10-r1 \
         util-linux-dev=2.42.4-r4 \
         zlib-dev=1.4-r0 \
         zstd-dev=1.6.0-r0
@@ -80,7 +86,7 @@ RUN addgroup -S -g 70 postgres \
         posix-libc-utils-bin-2.44=2.44-r32 \
         tzdata=2026f-r1 \
         zlib=1.4-r0 \
-    && mkdir -p /var/lib/postgres/initdb /var/lib/postgresql/data /var/run/postgresql \
+    && mkdir -p /docker-entrypoint-initdb.d /var/lib/postgres/initdb /var/lib/postgresql/data /var/run/postgresql \
     && chown -R postgres:postgres /var/lib/postgres /var/lib/postgresql /var/run/postgresql
 
 COPY --from=postgres-builder /usr/bin/docker-entrypoint.sh /usr/bin/docker-entrypoint.sh

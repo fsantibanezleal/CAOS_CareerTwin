@@ -61,6 +61,9 @@ trunk pushes and default manual runs retain the full checks. Record the reused r
 targeted evidence explicitly; a frontend-only result is not a backend acceptance result.
 The full backend job reuses the same pinned PostgreSQL build cache as the container-security
 workflow; readiness, collation, migration and database contracts are still executed.
+Hosted runners reuse Engine 29's native BuildKit/containerd image store for GHA caching;
+there is no redundant builder-daemon pull. The Docker driver requires Engine 28+ and the
+containerd image store for that cache backend; do not silently disable cache on older runners.
 Manual `validation_scope=backend` symmetrically runs backend/guards while reusing independently
 verified, unchanged frontend evidence. Neither scoped mode replaces the dependency/secret or
 final-image security gates. Record all reused revisions and source-tree identities.

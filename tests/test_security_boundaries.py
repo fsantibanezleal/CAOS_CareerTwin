@@ -169,6 +169,11 @@ def test_postgres_image_preserves_verifiable_collation_provenance() -> None:
         in dockerfile
     )
     assert "POSTGRES_VERSION=17.12" in dockerfile
+    assert "postgresql-17-oci-entrypoint=" not in dockerfile
+    assert "ENTRYPOINT_COMMIT=5f4fd2610c1a678ef1bc7ec2962e39f32d895387" in dockerfile
+    assert "ENTRYPOINT_SHA256=8f8c9ccf8f7040f7d3493f4e0d3c402db9eecc1a32e03cef04da3e429f742c70" in dockerfile
+    assert "ADD --checksum=sha256:${ENTRYPOINT_SHA256}" in dockerfile
+    assert "/docker-entrypoint-initdb.d" in dockerfile
     assert (
         "POSTGRES_SHA256=9cf136a703d8ee2f83465c43be4e9e8e"
         "7930c82b0bfba13be7e2537be769ac55"

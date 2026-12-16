@@ -33,6 +33,7 @@
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 const BASE = process.env.CAREERTWIN_GATE_BASE
 const EMAIL = process.env.CAREERTWIN_GATE_EMAIL
@@ -46,7 +47,7 @@ if (!BASE || !EMAIL || !PASSWORD) {
 const require = createRequire(process.env.CAREERTWIN_GATE_PLAYWRIGHT ?? new URL('../frontend/package.json', import.meta.url))
 const { chromium } = require('playwright')
 
-const OUT = fileURLToPath(new URL('../.run/workbench-gate/', import.meta.url))
+const OUT = `${resolve(process.env.CAREERTWIN_GATE_OUTPUT_DIR ?? fileURLToPath(new URL('../.run/workbench-gate/', import.meta.url)))}/`
 mkdirSync(OUT, { recursive: true })
 
 const SIZES = [
