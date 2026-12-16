@@ -17,6 +17,9 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
 
 - Rebuild the PostgreSQL privilege helper on patched Go 1.27.5 (`gosu` 1.20-r2),
   retaining strict HIGH-severity image scanning and verifying user/group switching.
+- Exclude the unpatched orjson distribution, update the PostgreSQL checkpoint dependency to
+  its patched serializer support, and verify transitive absence and JSON key isolation (issue #303).
+
 - Refresh both container images (issue #288): current Wolfi and Python base digests, every database apk pin,
   PostgreSQL 17.12 from its checksum-pinned archive, gosu 1.20; both pass the Grype high-severity gate with an
   empty VEX document.
