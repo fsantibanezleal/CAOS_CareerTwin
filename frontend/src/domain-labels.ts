@@ -41,4 +41,6 @@ export const spanishDomainLabels: Record<string, string> = {
   met: 'Cumplido', partial: 'Parcial', missing: 'Faltante', unknown: 'Desconocido', conflict: 'Conflicto',
   eligible: 'Elegible', ineligible: 'No elegible', technical: 'Técnica', leadership: 'Liderazgo', delivery: 'Entrega',
   required: 'Obligatorio', preferred: 'Deseable',
+  document: 'Documento', manual: 'Manual', paste: 'Texto pegado', file: 'Archivo',
+  achievement: 'Logro', preference: 'Preferencia', certification: 'Certificación',
 }
