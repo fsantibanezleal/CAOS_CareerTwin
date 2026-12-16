@@ -37,7 +37,8 @@ Supply `CAREERTWIN_GATE_BASE`, `CAREERTWIN_GATE_EMAIL`, `CAREERTWIN_GATE_PASSWOR
 `CAREERTWIN_GATE_DISPOSABLE=1` only for an isolated test account. Optional
 `CAREERTWIN_GATE_PLAYWRIGHT` selects an installed Playwright resolution anchor and
 `CAREERTWIN_GATE_BROWSER_CHANNEL` selects an installed browser channel. Screenshots go to ignored
-`.run/discovery-gate/`. Purge only the disposable account afterward; never point this mutating gate
+`.run/discovery-gate/` by default; `CAREERTWIN_GATE_OUTPUT_DIR` selects external storage.
+Purge only the disposable account afterward; never point this mutating gate
 at the owner's career workspace. Passing this gate does not replace the remaining release checks.
 
 For analytical workbenches, `scripts/ui-ux-gate.mjs` verifies real pointer/wheel reachability,

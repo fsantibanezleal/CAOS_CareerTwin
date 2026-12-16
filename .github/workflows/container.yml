@@ -10,7 +10,7 @@ on:
         options: [all, app, postgres]
         default: all
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.image_scope || 'all' }}
   cancel-in-progress: true
 permissions:
   contents: read
