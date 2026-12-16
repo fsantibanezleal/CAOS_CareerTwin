@@ -19,6 +19,9 @@ Ollama, Docling, an embedding service, an audio model, Redis, or ARQ.
 
 1. Bind the app port to loopback and expose only the TLS reverse proxy. Configure body, connection, request-rate, and provider-time limits.
 2. Build/pull the reviewed application and PostgreSQL images. Confirm Compose contains no local inference, Docling, Redis, or model volumes.
+   Run `bash scripts/verify-postgres-image.sh <database-image>` against the actual database image.
+   Cached layers alone do not prove that upstream package dependencies remain cold-buildable.
+   The startup script is pinned directly to its Docker Official Image source commit/checksum.
 3. When the PostgreSQL libc or locale changes, keep app/worker stopped and execute the physical-volume
    collation gate in the [backup and restore runbook](backup-restore.md): reindex and refresh only
    versioned databases, preserve `template0` as unversioned, and verify a warning-free database

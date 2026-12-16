@@ -34,11 +34,9 @@ jobs:
           tags: ${{ matrix.image }}:ci
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-      - name: Verify PostgreSQL privilege dropping
+      - name: Verify PostgreSQL initialization and persistence
         if: matrix.name == 'postgres'
-        run: |
-          test "$(docker run --rm --entrypoint gosu careertwin-db:ci postgres id -u)" = "70"
-          test "$(docker run --rm --entrypoint gosu careertwin-db:ci postgres:postgres id -g)" = "70"
+        run: bash scripts/verify-postgres-image.sh careertwin-db:ci
       - id: grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

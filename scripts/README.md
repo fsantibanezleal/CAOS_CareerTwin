@@ -19,6 +19,10 @@ password argument or an absolute URL.
 
 ## Hosted operations
 
+`verify-postgres-image.sh IMAGE` verifies fresh initialization, password rejection, privilege
+dropping, vector/collation contracts and persisted restart on an isolated container/volume.
+It publishes no port and removes only its own disposable resources in an exit trap.
+
 `vps-images.py` is a POSIX server-only, standard-library retention operator. It provides `preflight`,
 `checkpoint`, `plan`, and explicit `clean --apply`; the default is non-destructive. It retains the
 running release and two reviewed rollback pairs, protects container references, never deletes
