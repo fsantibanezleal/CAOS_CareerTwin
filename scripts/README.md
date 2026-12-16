@@ -39,7 +39,8 @@ Docling, embedding service, or model volume.
 through `CAREERTWIN_SMOKE_*` process environment. It never prints them and purges the temporary seeker.
 
 `workbench-gate.mjs` measures the Today, Opportunities, Matches, Profile and Pipeline workbenches against
-ADR-0071 on a live deployment, at 1280x800, 1600x900 and 2560x1440 in both themes. On every view
+ADR-0071 on a live deployment, at 1280x800, 1600x900 and 2560x1440 in both themes.
+`CAREERTWIN_GATE_OUTPUT_DIR` directs screenshots to external storage. On every view
 it checks document scroll, controls cut off the bar and text under 12px; per page it reads what is
 drawn against the API: each role's fit on first paint and requirements clipped by the brief; the
 cross-role matrix; the skill map's totals and rows that fall outside it; and on the pipeline the
