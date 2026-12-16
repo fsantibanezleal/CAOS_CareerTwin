@@ -51,7 +51,7 @@ describe('decision-grade visual fallbacks', () => {
       edges: [{ id: 'evidence-path', source: 'profile', target: 'skill', type: 'has_skill' }],
     }} />)
     expect(screen.getByRole('figure', { name: 'Interactive professional evidence network' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Fit graph' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fit graph to view' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
     fireEvent.click(screen.getByRole('button', { name: 'Python evidence', exact: true }))
     expect(screen.getByRole('heading', { name: 'Typed relationships' })).toBeInTheDocument()
