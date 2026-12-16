@@ -1,5 +1,11 @@
 # Analytical navigation and responsive workbenches
 
+The Today salary map compares only one explicit currency, gross/net basis and period at a time.
+Use its units selector to change groups. Missing or invalid units stay in the unplotted list;
+there is no inferred currency, FX conversion or gross/net conversion. To separate crowded roles,
+marks shift sideways with a dotted connector anchored at their actual fit. Hover or keyboard
+focus gives exact values; dense views omit colliding labels, not roles or their selectable marks.
+
 ## Explore a saved-role landscape
 
 Open Opportunities, then Landscape. Skills, Seniority and Industries answer separate questions.

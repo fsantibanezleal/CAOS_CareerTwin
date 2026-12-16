@@ -10,6 +10,9 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
   graph/artifact labels in English; canonical profile and opportunity values remain unchanged.
 - Keep the browser extension display version aligned with the release.
 - Wait for actual async panel content and keyboard focus handoff in rendered acceptance.
+- Keep the role list inside its own scroll region and artifact previews at a readable size.
+- Separate salary units explicitly and prevent overlapping chart hit targets from hiding roles;
+  connector anchors retain exact fit while collision-avoiding marks remain selectable.
 
 ## [0.17.001] - 2026-12-16
 

@@ -45,4 +45,5 @@ export const spanishDomainLabels: Record<string, string> = {
   required: 'Obligatorio', preferred: 'Deseable',
   document: 'Documento', manual: 'Manual', paste: 'Texto pegado', file: 'Archivo',
   achievement: 'Logro', preference: 'Preferencia', certification: 'Certificación',
+  net: 'líquido', gross: 'bruto', month: 'mes', year: 'año', week: 'semana', day: 'día', hour: 'hora', fortnight: 'quincena',
 }
