@@ -56,7 +56,7 @@
   background: var(--surface);
 }
 .td-figures dt { color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-semibold); }
-.td-figures dd {
+.td-figures dd:not(.td-description) {
   grid-row: span 2;
   align-self: center;
   margin: 0;
@@ -67,6 +67,7 @@
 }
 .td-figures dd span { color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .td-figures .fit dd { color: var(--accent); }
+.td-figures .td-description { grid-column: 1; min-width: 0; margin: 0; }
 .td-figures small {
   grid-column: 1;
   min-width: 0;

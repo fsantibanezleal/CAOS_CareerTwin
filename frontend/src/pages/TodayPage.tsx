@@ -116,16 +116,17 @@ export function TodayPage() {
           <div className="fit" title={t('Across roles, weighted by evidence coverage')}>
             <dt>{t('Portfolio fit')}</dt>
             <dd>{data.global_alignment == null ? '\u2013' : `${Math.round(data.global_alignment * 100)}%`}</dd>
-            <small>{plural(roles.placed.length + roles.unplaced.length, 'across {count} role', 'across {count} roles')}</small>
+            <dd className="td-description"><small>{plural(roles.placed.length + roles.unplaced.length, 'across {count} role', 'across {count} roles')}</small></dd>
           </div>
           <div>
             <dt>{t('Roles in view')}</dt>
             <dd>{data.active_opportunities}</dd>
-            <small>{plural(roles.placed.length, '{count} on the map', '{count} on the map')}</small>
+            <dd className="td-description"><small>{plural(roles.placed.length, '{count} on the map', '{count} on the map')}</small></dd>
           </div>
           <div className="apps">
             <dt>{t('Applications')}</dt>
             <dd>{applicationTotal}</dd>
+            <dd className="td-description">
             <span className="td-stack" aria-hidden>
               {ACTIVE_STAGES.filter((stage) => data.applications_by_stage[stage]).map((stage) => (
                 <i key={stage} className={`stage-${stage}`} style={{ flexGrow: data.applications_by_stage[stage] }} />
@@ -136,11 +137,12 @@ export function TodayPage() {
                 .map((stage) => `${data.applications_by_stage[stage]} ${t(stage)}`)
                 .join(' · ') || t('None tracked yet')}
             </small>
+            </dd>
           </div>
           <div>
             <dt>{t('Confirmed claims')}</dt>
             <dd>{data.confirmed_evidence}</dd>
-            <small>{plural(data.review_pending, '{count} to review', '{count} to review')}</small>
+            <dd className="td-description"><small>{plural(data.review_pending, '{count} to review', '{count} to review')}</small></dd>
           </div>
           <div className="skills">
             <dt>{t('Skills with evidence')}</dt>
@@ -148,9 +150,11 @@ export function TodayPage() {
               {backed}
               <span>/{skills.data.length}</span>
             </dd>
+            <dd className="td-description">
             <span className="td-share" aria-hidden>
               <i style={{ width: `${skills.data.length ? (backed / skills.data.length) * 100 : 0}%` }} />
             </span>
+            </dd>
           </div>
         </dl>
 

@@ -40,6 +40,16 @@ Supply `CAREERTWIN_GATE_BASE`, `CAREERTWIN_GATE_EMAIL`, `CAREERTWIN_GATE_PASSWOR
 `.run/discovery-gate/`. Purge only the disposable account afterward; never point this mutating gate
 at the owner's career workspace. Passing this gate does not replace the remaining release checks.
 
+For analytical workbenches, `scripts/ui-ux-gate.mjs` verifies real pointer/wheel reachability,
+complete expanded tables, linked role selection, graph alternatives, keyboard dialogs and
+WCAG checks across EN/ES, both themes and short-height viewports. It uses the same disposable
+credential variables. Set `CAREERTWIN_GATE_OUTPUT_DIR` to an external artifact directory
+(for example `E:/_Temp/careertwin-ui-acceptance`) rather than storing screenshots in the checkout.
+Filtered/quick runs are diagnostic only; release acceptance requires the complete matrix.
+Set `CAREERTWIN_VITE_CACHE_DIR` and `CAREERTWIN_BUILD_DIR` to external cache/build directories
+when running Vite or frontend tests locally. These overrides do not change deployed assets or
+the default CI build contract. Never place private profile exports in frontend build output.
+
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only
 the test account and its own fixtures, then assert the owner's records and statuses are preserved.

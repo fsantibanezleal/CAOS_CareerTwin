@@ -8,12 +8,13 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 const { CAREERTWIN_GATE_BASE: base, CAREERTWIN_GATE_EMAIL: email, CAREERTWIN_GATE_PASSWORD: password } = process.env
 assert(base && email && password && process.env.CAREERTWIN_GATE_DISPOSABLE === '1', 'Supply a disposable populated seeker through environment variables')
 const require = createRequire(process.env.CAREERTWIN_GATE_PLAYWRIGHT ?? new URL('../frontend/package.json', import.meta.url))
 const { chromium } = require('playwright')
-const output = fileURLToPath(new URL('../.run/ui-ux-gate/', import.meta.url))
+const output = `${resolve(process.env.CAREERTWIN_GATE_OUTPUT_DIR ?? fileURLToPath(new URL('../.run/ui-ux-gate/', import.meta.url)))}/`
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.CAREERTWIN_GATE_BROWSER_CHANNEL || undefined })
 const failures = []
