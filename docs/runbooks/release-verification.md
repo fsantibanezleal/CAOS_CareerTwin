@@ -58,6 +58,8 @@ without provisioning PostgreSQL or rerunning backend contracts. Use it only when
 backend baseline and any changed backend contracts have independently valid evidence. Normal
 trunk pushes and default manual runs retain the full checks. Record the reused revision and
 targeted evidence explicitly; a frontend-only result is not a backend acceptance result.
+The full backend job reuses the same pinned PostgreSQL build cache as the container-security
+workflow; readiness, collation, migration and database contracts are still executed.
 
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only
