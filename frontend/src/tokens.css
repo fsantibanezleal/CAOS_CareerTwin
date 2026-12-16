@@ -84,11 +84,11 @@
   --critical: var(--red);
   --info: var(--violet);
 
-  --status-missing: #b91c1c;
-  --status-conflict: #b45309;
+  --status-missing: #991b1b;
+  --status-conflict: #92400e;
   --status-partial: #854d0e;
-  --status-unknown: #78716c;
-  --status-met: #15803d;
+  --status-unknown: #57534e;
+  --status-met: #166534;
 
   /* The login hero is a deliberate ink panel in BOTH themes, like the cover of a
      report. Because it inverts the canvas, page text tokens are unreadable on it, so
@@ -155,7 +155,7 @@
   --status-missing: #ff9492;
   --status-conflict: #e8a06a;
   --status-partial: #e3b341;
-  --status-unknown: #9c938a;
+  --status-unknown: #bdb4a8;
   --status-met: #7ee2a8;
 
   --viz-1: #a5b4fc;
