@@ -101,25 +101,30 @@ try {
       await pointer(page, page.locator('form button.primary'))
       await page.locator('.shell-main').waitFor()
       if (await page.evaluate(() => document.documentElement.dataset.theme) !== theme) {
+        const saved = page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH')
         await pointer(page, page.locator('.topbar-actions > button').nth(1))
+        assert((await saved).ok(), 'Theme preference persisted')
       }
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
       if (await page.evaluate(() => document.documentElement.lang) !== locale) {
+        const saved = page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH')
         const language = page.getByRole('button', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })
         if (await language.isVisible()) await pointer(page, language)
         else { await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ })); await pointer(page, page.getByRole('menuitem', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })) }
+        assert((await saved).ok(), 'Language preference persisted')
       }
       assert.equal(await page.evaluate(() => document.documentElement.lang), locale)
       for (const route of ['/', '/profile', '/opportunities', '/matches', '/pipeline']) {
         await pointer(page, page.locator(`.sidebar nav a[href="${route}"]`))
-        await page.waitForTimeout(300)
+        const toolbar = page.locator('.page-contained > .workbench-bar').first()
+        await toolbar.waitFor({ state: 'visible', timeout: 20000 })
         await fit(page, `${id} ${route}`)
         const views = page.locator('.page-contained > .workbench-bar').first().locator('.bar-tabs button, [role=tab]')
         const viewCount = await views.count()
         for (let view = 0; view < Math.max(viewCount, 1); view += 1) {
-          if (viewCount) await pointer(page, views.nth(view))
-          await page.waitForTimeout(250)
           const name = viewCount ? await views.nth(view).innerText() : 'primary'
+          if (viewCount) await pointer(page, views.nth(view))
+          await toolbar.waitFor({ state: 'visible', timeout: 20000 })
           await fit(page, `${id} ${route} ${name}`)
           if (await page.locator('.sm').count()) {
             await pointer(page, page.locator('.sm-toggle input'))
@@ -207,6 +212,7 @@ try {
       await page.keyboard.press('Escape')
       await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ }))
       await pointer(page, page.getByRole('menuitem', { name: /^(Account administration|Administración de cuentas)$/ }))
+      await page.locator('.user-row').first().waitFor({ state: 'visible', timeout: 20000 })
       await fit(page, `${id} admin`)
       await page.screenshot({ path: `${output}${id}-admin.png` })
       await page.keyboard.press('Control+k')
