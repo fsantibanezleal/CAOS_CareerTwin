@@ -1,5 +1,6 @@
 /** Display-only labels for persisted domain values; never rewrite canonical data. */
 export const englishDomainLabels: Record<string, string> = {
+  skills: 'Skills', industries: 'Industries',
   resume: 'Résumé', 'cover letter': 'Cover letter', 'interview brief': 'Interview brief', 'follow up': 'Follow-up',
   profile: 'Profile', skill: 'Skill', evidence: 'Evidence', source: 'Source',
   experience: 'Experience', education: 'Education', accomplishment: 'Accomplishment',
@@ -18,6 +19,7 @@ export const englishDomainLabels: Record<string, string> = {
 }
 
 export const spanishDomainLabels: Record<string, string> = {
+  skills: 'Habilidades', industries: 'Industrias',
   resume: 'Currículum', 'cover letter': 'Carta de presentación', 'interview brief': 'Preparación de entrevista', 'follow up': 'Seguimiento',
   profile: 'Perfil', skill: 'Habilidad', evidence: 'Evidencia', source: 'Fuente',
   experience: 'Experiencia', education: 'Educación', accomplishment: 'Logro',

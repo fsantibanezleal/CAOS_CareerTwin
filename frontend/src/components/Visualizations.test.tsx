@@ -125,9 +125,9 @@ describe('decision-grade visual fallbacks', () => {
       warning: 'Counts describe only saved opportunities.',
     }
     renderEnglish(<OpportunityLandscape data={data} />)
-    expect(screen.getByRole('img', { name: 'skills across saved opportunity research' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Skills across saved opportunity research' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Seniority' }))
-    expect(screen.getByRole('img', { name: 'seniority across saved opportunity research' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Seniority across saved opportunity research' })).toBeInTheDocument()
     fireEvent.click(screen.getByText('Read this landscape as a table'))
     expect(screen.getByRole('cell', { name: 'Senior' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Industries' }))
