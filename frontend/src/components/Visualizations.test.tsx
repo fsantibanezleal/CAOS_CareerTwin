@@ -47,13 +47,17 @@ describe('decision-grade visual fallbacks', () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     stubTokens()
     renderEnglish(<ProfessionalNetwork data={{
-      nodes: [{ id: 'profile', label: 'Synthetic seeker', type: 'profile' }, { id: 'skill', label: 'Python evidence', type: 'skill' }],
+      nodes: [{ id: 'profile', label: 'Synthetic seeker', type: 'profile', strength: 1 }, { id: 'skill', label: 'Python evidence', type: 'skill', strength: 0.8, confidence: 0.6 }],
       edges: [{ id: 'evidence-path', source: 'profile', target: 'skill', type: 'has_skill' }],
     }} />)
     expect(screen.getByRole('figure', { name: 'Interactive professional evidence network' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Fit graph to view' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Synthetic seeker' }))
+    expect(within(screen.getByRole('complementary')).queryByText('100%')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Python evidence' }))
+    expect(within(screen.getByRole('complementary')).getByText('80%')).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary')).getByText('Strength')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Typed relationships' })).toBeInTheDocument()
     expect(within(screen.getByRole('complementary')).getByRole('button', { name: /Synthetic seeker/ })).toBeInTheDocument()
   })
