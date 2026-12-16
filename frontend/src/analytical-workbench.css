@@ -72,8 +72,8 @@
   .landscape-controls > label { font-size: var(--text-xs); }
   .landscape-controls select { padding-inline: 8px; }
   .landscape-controls .segmented button { font-size: var(--text-xs); padding-inline: 8px; }
-  .workbench-panel .insight-strip { flex-wrap: nowrap; overflow-x: auto; }
-  .workbench-panel .insight-strip > * { white-space: nowrap; font-size: var(--text-xs); }
+  .workbench-panel .insight-strip { flex-wrap: wrap; overflow: visible; }
+  .workbench-panel .insight-strip > * { flex: 1 1 130px; min-width: 0; white-space: normal; font-size: var(--text-xs); }
   .landscape-controls + .landscape-chart { height: 320px; }
 }
 /* Zoom and landscape phones still need a usable instrument: let the existing main

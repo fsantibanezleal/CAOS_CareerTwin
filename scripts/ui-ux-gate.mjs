@@ -19,6 +19,7 @@ mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.CAREERTWIN_GATE_BROWSER_CHANNEL || undefined })
 const failures = []
 const errors = []
+const accessibilityFailures = []
 let executed = 0
 const axePath = fileURLToPath(new URL('../frontend/node_modules/axe-core/axe.min.js', import.meta.url))
 const cases = process.env.CAREERTWIN_GATE_QUICK ? [[1280, 800, 'dark', 'en'], [390, 844, 'light', 'en']] : [
@@ -84,12 +85,13 @@ async function fit(page, label) {
   assert(!(await page.getByRole('alert').filter({ hasText: /Something needs attention|Algo requiere atención/ }).count()), `${label}: no broken route`)
   assert(await page.evaluate(() => Boolean(window.axe)), 'Accessibility probe initialized without weakening the application CSP')
   const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map((item) => ({ id: item.id, impact: item.impact, targets: item.nodes.map((node) => node.target) })))
-  assert.equal(violations.length, 0, `${label}: accessibility violations ${JSON.stringify(violations)}`)
+  if (violations.length) accessibilityFailures.push({ view: label, violations })
 }
 
 try {
   for (const [width, height, theme, locale] of cases.filter((item) => !process.env.CAREERTWIN_GATE_CASE_FILTER || new RegExp(process.env.CAREERTWIN_GATE_CASE_FILTER).test(`${item[0]}x${item[1]}-${item[2]}-${item[3]}`))) {
     const id = `${width}x${height}-${theme}-${locale}`
+    const initialAccessibilityFailures = accessibilityFailures.length
     executed += 1
     const motion = (width === 1280 && theme === 'dark') || (width === 390 && theme === 'light' && locale === 'es') ? 'no-preference' : 'reduce'
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: motion })
@@ -231,18 +233,26 @@ try {
       await pointer(page, page.getByRole('menuitem', { name: /^(Account administration|Administración de cuentas)$/ }))
       await page.locator('.user-row').first().waitFor({ state: 'visible', timeout: 20000 })
       await fit(page, `${id} admin`)
-      await page.screenshot({ path: `${output}${id}-admin.png` })
+      await page.screenshot({ path: `${output}${id}-admin.png`, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] })
       await page.keyboard.press('Control+k')
       await page.locator('.chat-drawer.open').waitFor()
       assert(await page.getByRole('textbox', { name: /^(Message|Mensaje)$/ }).evaluate((el) => el === document.activeElement), 'Chat command focuses message input')
       await page.keyboard.press('Escape')
       assert.equal(await page.locator('.chat-drawer.open').count(), 0, 'Chat closes with Escape')
       assert(await page.locator('.chat-drawer').evaluate((el) => el.inert), 'Closed chat is excluded from keyboard navigation')
-      console.log(`PASS ${id}: routes, lenses, expanded table, linked roles, dialogs`)
-    } catch (error) { failures.push(`${id}: ${error.message}`); console.error(`FAIL ${failures.at(-1)}`); await page.screenshot({ path: `${output}${id}-failure.png` }) }
+      const count = accessibilityFailures.length - initialAccessibilityFailures
+      if (count) { failures.push(`${id}: ${count} views have accessibility violations; see result.json`); console.error(`FAIL ${failures.at(-1)}`) }
+      else console.log(`PASS ${id}: routes, lenses, expanded table, linked roles, dialogs`)
+    } catch (error) {
+      failures.push(`${id}: ${error.message}`)
+      console.error(`FAIL ${failures.at(-1)}`)
+      try { await page.screenshot({ path: `${output}${id}-failure.png`, timeout: 10000, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] }) }
+      catch { console.error(`${id}: failure screenshot unavailable; original failure retained`) }
+    }
     finally { await page.close() }
   }
 } finally { await browser.close() }
-writeFileSync(`${output}result.json`, JSON.stringify({ cases: executed, diagnosticSubset: Boolean(process.env.CAREERTWIN_GATE_QUICK || process.env.CAREERTWIN_GATE_CASE_FILTER), failures, errors }, null, 2))
+writeFileSync(`${output}result.json`, JSON.stringify({ cases: executed, diagnosticSubset: Boolean(process.env.CAREERTWIN_GATE_QUICK || process.env.CAREERTWIN_GATE_CASE_FILTER), failures, errors, accessibilityFailures }, null, 2))
 assert.equal(errors.length, 0, `Browser errors: ${errors.join(', ')}`)
 assert.equal(failures.length, 0, `${failures.length} responsive UI cases failed`)
+assert.equal(accessibilityFailures.length, 0, 'Every view must pass accessibility acceptance')

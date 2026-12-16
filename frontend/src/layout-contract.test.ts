@@ -7,6 +7,9 @@ const analyticalStyles = readFileSync(resolve(process.cwd(), 'src/analytical-wor
 const workbenchStyles = readFileSync(resolve(process.cwd(), 'src/opportunity-brief.css'), 'utf8')
 
 describe('viewport ownership contract', () => {
+  it('keeps phone insight summaries visible without an unfocusable horizontal scroller', () => {
+    expect(analyticalStyles).toMatch(/\.workbench-panel \.insight-strip \{[^}]*flex-wrap: wrap[^}]*overflow: visible/s)
+  })
   it('lets analytical panels own expanded content and bounds the canvas independently', () => {
     expect(workbenchStyles).toMatch(/\.page-contained > \.workbench-panel \{[^}]*min-height: 0[^}]*overflow: auto/s)
     expect(analyticalStyles).toMatch(/\.landscape-chart \{[^}]*height: clamp\([^}]*min-height: 0/s)
