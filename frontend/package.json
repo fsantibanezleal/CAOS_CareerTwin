@@ -16,9 +16,9 @@
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
-    "@fasl-work/caos-app-shell": "0.26.3",
+    "@fasl-work/caos-app-shell": "0.26.4",
     "@react-sigma/core": "^5.0.0",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.7",
     "@xyflow/react": "12.12.1",
     "echarts": "^6.0.0",
     "graphology": "^0.26.0",
@@ -26,14 +26,14 @@
     "lucide-react": "^0.577.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "8.5.3",
+    "react-router": "8.5.4",
     "sigma": "^3.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",
     "@testing-library/jest-dom": "^6.9.0",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",
@@ -44,7 +44,7 @@
     "globals": "^16.4.0",
     "jsdom": "^27.0.1",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vite": "^7.3.8",
     "vitest": "^4.1.12"
   }
