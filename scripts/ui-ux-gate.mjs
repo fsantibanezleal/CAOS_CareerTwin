@@ -91,7 +91,8 @@ try {
   for (const [width, height, theme, locale] of cases.filter((item) => !process.env.CAREERTWIN_GATE_CASE_FILTER || new RegExp(process.env.CAREERTWIN_GATE_CASE_FILTER).test(`${item[0]}x${item[1]}-${item[2]}-${item[3]}`))) {
     const id = `${width}x${height}-${theme}-${locale}`
     executed += 1
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' })
+    const motion = (width === 1280 && theme === 'dark') || (width === 390 && theme === 'light' && locale === 'es') ? 'no-preference' : 'reduce'
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: motion })
     await page.addInitScript({ path: axePath })
     page.on('pageerror', (error) => errors.push(`${id}: ${error.name}`))
     try {
@@ -101,30 +102,45 @@ try {
       await pointer(page, page.locator('form button.primary'))
       await page.locator('.shell-main').waitFor()
       if (await page.evaluate(() => document.documentElement.dataset.theme) !== theme) {
-        const saved = page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH')
-        await pointer(page, page.locator('.topbar-actions > button').nth(1))
-        assert((await saved).ok(), 'Theme preference persisted')
+        await Promise.all([
+          page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH').then((response) => assert(response.ok(), 'Theme preference persisted')),
+          (async () => {
+            const toggle = page.locator('.topbar-actions > button').nth(1)
+            if (await toggle.isVisible()) await pointer(page, toggle)
+            else {
+              await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ }))
+              await pointer(page, page.getByRole('menuitem', { name: /^(Use (light|dark) theme|Usar tema (claro|oscuro))$/ }))
+            }
+          })(),
+        ])
       }
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
       if (await page.evaluate(() => document.documentElement.lang) !== locale) {
-        const saved = page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH')
-        const language = page.getByRole('button', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })
-        if (await language.isVisible()) await pointer(page, language)
-        else { await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ })); await pointer(page, page.getByRole('menuitem', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })) }
-        assert((await saved).ok(), 'Language preference persisted')
+        await Promise.all([
+          page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH').then((response) => assert(response.ok(), 'Language preference persisted')),
+          (async () => {
+            const language = page.getByRole('button', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })
+            if (await language.isVisible()) await pointer(page, language)
+            else { await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ })); await pointer(page, page.getByRole('menuitem', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })) }
+          })(),
+        ])
       }
       assert.equal(await page.evaluate(() => document.documentElement.lang), locale)
       for (const route of ['/', '/profile', '/opportunities', '/matches', '/pipeline']) {
-        await pointer(page, page.locator(`.sidebar nav a[href="${route}"]`))
-        const toolbar = page.locator('.page-contained > .workbench-bar').first()
+        const navigation = page.locator(`.sidebar nav a[href="${route}"]`)
+        const routeTitle = (await navigation.innerText()).trim()
+        await pointer(page, navigation)
+        const toolbar = page.locator('.page-contained > .workbench-bar').filter({ has: page.getByRole('heading', { level: 1, name: routeTitle, exact: true }) }).first()
         await toolbar.waitFor({ state: 'visible', timeout: 20000 })
         await fit(page, `${id} ${route}`)
-        const views = page.locator('.page-contained > .workbench-bar').first().locator('.bar-tabs button, [role=tab]')
+        const views = toolbar.locator('.bar-tabs button, [role=tab]')
         const viewCount = await views.count()
         for (let view = 0; view < Math.max(viewCount, 1); view += 1) {
           const name = viewCount ? await views.nth(view).innerText() : 'primary'
           if (viewCount) await pointer(page, views.nth(view))
           await toolbar.waitFor({ state: 'visible', timeout: 20000 })
+          if (/^(Graph|Grafo|Evidence graph|Grafo de evidencia)$/.test(name.trim())) await page.locator('.graph-tools').waitFor({ state: 'visible', timeout: 20000 })
+          if (/^(Landscape|Panorama)$/.test(name.trim())) await page.locator('.landscape-controls').waitFor({ state: 'visible', timeout: 20000 })
           await fit(page, `${id} ${route} ${name}`)
           if (await page.locator('.sm').count()) {
             await pointer(page, page.locator('.sm-toggle input'))
@@ -162,6 +178,7 @@ try {
             await pointer(page, page.getByRole('button', { name: /^(Chart|Gráfico)$/, exact: true }))
             const field = page.getByRole('textbox', { name: /^(Find a landscape signal|Buscar una señal del panorama)$/ })
             await field.fill('python')
+            if (motion === 'no-preference') await page.waitForTimeout(350)
             const chart = page.locator('.landscape-chart')
             await chart.scrollIntoViewIfNeeded()
             const box = await chart.boundingBox()

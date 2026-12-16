@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n'
 import type { Landscape, MatchRun, Opportunity } from '../types'
-import { MatchWaterfall, OpportunityLandscape, OpportunityNetwork } from './Visualizations'
+import { MatchWaterfall, OpportunityLandscape, OpportunityNetwork, ProfessionalNetwork } from './Visualizations'
 
 const captureSigmaSettings = vi.hoisted(() => vi.fn())
 afterEach(cleanup)
@@ -43,6 +43,20 @@ function renderEnglish(node: React.ReactNode) {
 }
 
 describe('decision-grade visual fallbacks', () => {
+  it('exposes the professional graph and its keyboard-selectable evidence paths', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+    stubTokens()
+    renderEnglish(<ProfessionalNetwork data={{
+      nodes: [{ id: 'profile', label: 'Synthetic seeker', type: 'profile' }, { id: 'skill', label: 'Python evidence', type: 'skill' }],
+      edges: [{ id: 'evidence-path', source: 'profile', target: 'skill', type: 'has_skill' }],
+    }} />)
+    expect(screen.getByRole('figure', { name: 'Interactive professional evidence network' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fit graph' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Table', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Python evidence', exact: true }))
+    expect(screen.getByRole('heading', { name: 'Typed relationships' })).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary')).getByRole('button', { name: /Synthetic seeker/ })).toBeInTheDocument()
+  })
   it('keeps Sigma labels, edges, and hover rendering readable across themes', async () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     stubTokens()

@@ -52,12 +52,12 @@ describe('theme ownership', () => {
         expect(hex, name).toBeDefined()
         return [0, 2, 4].map((offset) => Number.parseInt(hex!.slice(offset, offset + 2), 16))
       }
-      for (const status of ['met', 'partial', 'missing', 'conflict', 'unknown']) {
-        const ink = color(`--status-${status}`)
+      for (const name of ['--status-met', '--status-partial', '--status-missing', '--status-conflict', '--status-unknown', '--green', '--amber', '--red']) {
+        const ink = color(name)
         for (const name of ['--surface', '--surface-2']) {
-        const background = color(name).map((channel, index) => channel * 0.86 + ink[index]! * 0.14)
-        const values = [luminance(ink), luminance(background)].sort((a, b) => a - b)
-        expect((values[1]! + 0.05) / (values[0]! + 0.05)).toBeGreaterThanOrEqual(4.5)
+          const background = color(name).map((channel, index) => channel * 0.86 + ink[index]! * 0.14)
+          const values = [luminance(ink), luminance(background)].sort((a, b) => a - b)
+          expect((values[1]! + 0.05) / (values[0]! + 0.05)).toBeGreaterThanOrEqual(4.5)
         }
       }
     }

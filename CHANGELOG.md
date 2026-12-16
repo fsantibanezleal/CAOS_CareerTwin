@@ -10,6 +10,8 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
 - Keep dashboard summary descriptions inside valid definition-list groups.
 - Allow frontend cache, build and responsive-gate output directories outside the checkout.
 - Label artifact creation fields in both languages and increase partial-match pill contrast.
+- Restore the professional evidence network as an on-demand Profile view with shared network,
+  matrix, table and metadata inspection, without delaying the overview.
 
 ### Security
 

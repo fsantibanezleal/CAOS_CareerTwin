@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpenCheck, Check, CircleUserRound, Code2, Download, FileStack, FileUp, GitBranch, GraduationCap, Pencil, Plus, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { api, json } from '../api'
 import { CareerTimeline } from '../components/CareerTimeline'
 import { CareerStrategy } from '../components/CareerStrategy'
@@ -11,7 +11,9 @@ import { EmptyState, ErrorState, ExternalLink, Loading, Panel } from '../compone
 import { useI18n } from '../i18n'
 import type { Accomplishment, Artifact, Claim, Education, Experience, Opportunity, Profile, ResumeVariant, Skill, Source } from '../types'
 
-type ProfileTab = 'overview' | 'evidence' | 'strategy' | 'river' | 'github' | 'artifacts'
+const ProfileGraphView = lazy(() => import('../components/ProfileGraphView'))
+
+type ProfileTab = 'overview' | 'evidence' | 'strategy' | 'river' | 'github' | 'artifacts' | 'graph'
 
 function ProfileEditor({ profile }: { profile: Profile }) {
   const { t } = useI18n()
@@ -296,6 +298,7 @@ export function ProfilePage() {
   const tabs: Array<[ProfileTab, string, React.ReactNode]> = [
     ['overview', t('Overview'), <CircleUserRound />],
     ['evidence', `${t('Evidence')}${pending ? ` (${pending})` : ''}`, <BookOpenCheck />],
+    ['graph', t('Evidence graph'), <GitBranch />],
     ['river', t('Career'), <Sparkles />],
     ['artifacts', t('Artifacts'), <FileStack />],
     ['github', t('GitHub'), <GitBranch />],
@@ -329,6 +332,7 @@ export function ProfilePage() {
       )}
 
       {tab === 'evidence' && <div className="profile-scroll"><EvidenceInbox claims={claims.data} /></div>}
+      {tab === 'graph' && <section className="workbench-panel"><Suspense fallback={<Loading label={t('Mapping your professional twin')} />}><ProfileGraphView /></Suspense></section>}
 
       {tab === 'river' && (
         <div className="profile-career">

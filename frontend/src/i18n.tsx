@@ -806,6 +806,7 @@ export const spanishMessages: Record<string, string> = {
   'Scenario-weighted evidence alignment, not hiring probability.': 'Alineación de evidencia ponderada por escenario, no probabilidad de contratación.',
   'Repeated gaps across this saved target set; expected lift is a scenario, not a promise.': 'Brechas repetidas en este conjunto objetivo guardado; la mejora esperada es un escenario, no una promesa.',
   'Knowledge graph': 'Grafo de conocimiento',
+  'Evidence graph': 'Grafo de evidencia',
   'Opportunity knowledge graph': 'Grafo de conocimiento de oportunidades',
   'Explore how your saved roles, requirements, employers, and target scenarios connect': 'Explora cómo se conectan tus roles guardados, requisitos, empleadores y escenarios objetivo',
   'This graph describes only the opportunities saved by this user.': 'Este grafo describe únicamente las oportunidades guardadas por esta persona.',
