@@ -3,6 +3,12 @@ on:
   push:
     branches: [develop, main]
   workflow_dispatch:
+    inputs:
+      validation_scope:
+        description: Use frontend only when backend evidence is independently verified
+        type: choice
+        options: [all, frontend]
+        default: all
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -10,6 +16,7 @@ permissions:
   contents: read
 jobs:
   backend:
+    if: github.event_name != 'workflow_dispatch' || inputs.validation_scope != 'frontend'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

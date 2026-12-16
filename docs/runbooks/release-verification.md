@@ -53,6 +53,12 @@ For isolated Python checks, `CAREERTWIN_TEST_DATABASE_URL` selects a disposable 
 also set `BLOB_ROOT`, `COVERAGE_FILE`, pytest's `--basetemp`, and cache controls to private external
 locations. Never point that variable at a seeker database: tests recreate its schema.
 
+Quality's manual `validation_scope=frontend` runs frontend contracts/build plus the guards,
+without provisioning PostgreSQL or rerunning backend contracts. Use it only when the corresponding
+backend baseline and any changed backend contracts have independently valid evidence. Normal
+trunk pushes and default manual runs retain the full checks. Record the reused revision and
+targeted evidence explicitly; a frontend-only result is not a backend acceptance result.
+
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only
 the test account and its own fixtures, then assert the owner's records and statuses are preserved.
