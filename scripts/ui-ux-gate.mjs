@@ -114,7 +114,7 @@ try {
         await pointer(page, page.locator(`.sidebar nav a[href="${route}"]`))
         await page.waitForTimeout(300)
         await fit(page, `${id} ${route}`)
-        const views = page.locator('.workbench-bar .bar-tabs button, .workbench-bar [role=tab]')
+        const views = page.locator('.page-contained > .workbench-bar').first().locator('.bar-tabs button, [role=tab]')
         const viewCount = await views.count()
         for (let view = 0; view < Math.max(viewCount, 1); view += 1) {
           if (viewCount) await pointer(page, views.nth(view))

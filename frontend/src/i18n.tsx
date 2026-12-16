@@ -1003,6 +1003,8 @@ export const spanishMessages: Record<string, string> = {
   'History': 'Historial',
   'In stage': 'En la etapa',
   'Kind': 'Tipo',
+  'Artifact type': 'Tipo de documento',
+  'Artifact title': 'Título del documento',
   'Legend': 'Leyenda',
   'Log another {stage}': 'Registrar otra {stage}',
   'Longest waiting': 'Más tiempo en espera',
