@@ -17,8 +17,8 @@ it('localizes typed graph values while preserving canonical node labels', () => 
   const inspector = screen.getByRole('complementary')
   expect(within(inspector).getByText('Activo')).toBeInTheDocument()
   expect(within(inspector).getByText('Obligatorio')).toBeInTheDocument()
-  expect(data.nodes[0].label).toBe('hybrid')
-  expect(data.nodes[0].status).toBe('active')
+  expect(data.nodes[0]?.label).toBe('hybrid')
+  expect(data.nodes[0]?.status).toBe('active')
 })
 
 vi.mock('./EChart', () => ({
