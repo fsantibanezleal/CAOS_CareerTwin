@@ -2,6 +2,15 @@
 
 All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning.
 
+## [0.17.002] - 2026-12-16
+
+### Fixed
+
+- Translate persisted status/type values and graph relationships in Spanish, with readable
+  graph/artifact labels in English; canonical profile and opportunity values remain unchanged.
+- Keep the browser extension display version aligned with the release.
+- Wait for actual async panel content and keyboard focus handoff in rendered acceptance.
+
 ## [0.17.001] - 2026-12-16
 
 ### Fixed

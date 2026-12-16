@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "CareerTwin Opportunity Capture",
   "description": "Capture the job page you are viewing into your private CareerTwin workspace.",
-  "version": "0.17.1",
-  "version_name": "0.17.000",
+  "version": "0.17.2",
+  "version_name": "0.17.002",
   "minimum_chrome_version": "114",
   "permissions": [
     "activeTab",

@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { englishDomainLabels, spanishDomainLabels } from './domain-labels'
 
 export type Locale = 'en' | 'es'
 type TranslationValues = Record<string, string | number>
@@ -1231,7 +1232,8 @@ function detectedLocale(): Locale {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function translate(locale: Locale, key: string, values?: TranslationValues): string {
-  const message = locale === 'es' ? spanishMessages[key] ?? key : key
+  const english = englishDomainLabels[key] ?? key
+  const message = locale === 'es' ? spanishDomainLabels[key] ?? spanishMessages[english] ?? spanishMessages[key] ?? english : english
   return interpolate(message, values)
 }
 
