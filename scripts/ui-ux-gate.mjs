@@ -239,8 +239,10 @@ try {
       await page.screenshot({ path: `${output}${id}-admin.png`, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] })
       await page.keyboard.press('Control+k')
       await page.locator('.chat-drawer.open').waitFor()
+      await page.waitForFunction(() => document.querySelector('.chat-drawer.open textarea') === document.activeElement, undefined, { timeout: 3000 })
       assert(await page.getByRole('textbox', { name: /^(Message|Mensaje)$/ }).evaluate((el) => el === document.activeElement), 'Chat command focuses message input')
       await page.keyboard.press('Escape')
+      await page.locator('.chat-drawer.open').waitFor({ state: 'detached', timeout: 3000 })
       assert.equal(await page.locator('.chat-drawer.open').count(), 0, 'Chat closes with Escape')
       assert(await page.locator('.chat-drawer').evaluate((el) => el.inert), 'Closed chat is excluded from keyboard navigation')
       const count = accessibilityFailures.length - initialAccessibilityFailures
