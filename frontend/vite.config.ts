@@ -6,7 +6,9 @@ const webPort = Number(process.env.CAREERTWIN_WEB_PORT ?? '5173')
 
 export default defineConfig({
   plugins: [react()],
+  cacheDir: process.env.CAREERTWIN_VITE_CACHE_DIR,
   build: {
+    outDir: process.env.CAREERTWIN_BUILD_DIR ?? 'dist',
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {

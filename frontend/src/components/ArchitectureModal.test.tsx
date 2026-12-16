@@ -14,6 +14,7 @@ it('renders six shared architecture views and their public decision register', a
   for (const tab of tabs) {
     fireEvent.click(tab)
     expect(container.querySelector('svg[viewBox]')).toHaveAttribute('viewBox','0 0 1160 430')
+    expect(container.querySelector('svg[viewBox]')).toHaveAttribute('role', 'figure')
     expect(container.querySelector('svg a')).toHaveAttribute('href','https://github.com/fsantibanezleal/CAOS_CareerTwin/tree/main/docs/adr')
     expect(container.querySelector('svg style')?.textContent).toContain('[data-arch-lang="en"] .l-es')
   }

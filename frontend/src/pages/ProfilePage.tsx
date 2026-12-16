@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpenCheck, Check, CircleUserRound, Code2, Download, FileStack, FileUp, GitBranch, GraduationCap, Pencil, Plus, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { api, json } from '../api'
 import { CareerTimeline } from '../components/CareerTimeline'
 import { CareerStrategy } from '../components/CareerStrategy'
@@ -11,7 +11,9 @@ import { EmptyState, ErrorState, ExternalLink, Loading, Panel } from '../compone
 import { useI18n } from '../i18n'
 import type { Accomplishment, Artifact, Claim, Education, Experience, Opportunity, Profile, ResumeVariant, Skill, Source } from '../types'
 
-type ProfileTab = 'overview' | 'evidence' | 'strategy' | 'river' | 'github' | 'artifacts'
+const ProfileGraphView = lazy(() => import('../components/ProfileGraphView'))
+
+type ProfileTab = 'overview' | 'evidence' | 'strategy' | 'river' | 'github' | 'artifacts' | 'graph'
 
 function ProfileEditor({ profile }: { profile: Profile }) {
   const { t } = useI18n()
@@ -184,7 +186,7 @@ function ArtifactStudio({ claims }: { claims: Claim[] }) {
   const create = useMutation({ mutationFn: () => api('/api/artifacts', json('POST', { kind, title, evidence_ids: claims.filter((claim) => claim.state === 'confirmed').map((claim) => claim.id) })), onSuccess: () => client.invalidateQueries({ queryKey: ['artifacts'] }) })
   return (
     <Panel title={t('Communication artifact studio')} subtitle={t('Versioned drafts assembled only from confirmed evidence')}>
-      <form className="artifact-compose" onSubmit={(event) => { event.preventDefault(); create.mutate() }}><select value={kind} onChange={(event) => setKind(event.target.value as Artifact['kind'])}><option value="resume">{t('Résumé')}</option><option value="cover_letter">{t('Cover letter')}</option><option value="interview_brief">{t('Interview brief')}</option><option value="follow_up">{t('Follow-up')}</option></select><input value={title} onChange={(event) => setTitle(event.target.value)} required /><button className="button primary"><FileStack /> {t('Compose draft')}</button></form>
+      <form className="artifact-compose" onSubmit={(event) => { event.preventDefault(); create.mutate() }}><select aria-label={t('Artifact type')} value={kind} onChange={(event) => setKind(event.target.value as Artifact['kind'])}><option value="resume">{t('Résumé')}</option><option value="cover_letter">{t('Cover letter')}</option><option value="interview_brief">{t('Interview brief')}</option><option value="follow_up">{t('Follow-up')}</option></select><input aria-label={t('Artifact title')} value={title} onChange={(event) => setTitle(event.target.value)} required /><button className="button primary"><FileStack /> {t('Compose draft')}</button></form>
       {create.error && <ErrorState error={create.error} />}
       {artifacts.data?.length ? <div className="artifact-grid">{artifacts.data.map((artifact) => <article key={artifact.id}><span className="status-badge">{t(artifact.kind.replace('_', ' '))}</span><h3>{artifact.title}</h3><small>{plural(artifact.evidence_ids.length, 'Version {version} · {count} evidence citation', 'Version {version} · {count} evidence citations', { version: artifact.version })}</small><pre>{artifact.content.slice(0, 700)}</pre></article>)}</div> : <EmptyState title={t('No career artifacts yet')} description={t('Compose a résumé, cover letter, interview brief, or follow-up grounded in your confirmed evidence.')} />}
     </Panel>
@@ -296,6 +298,7 @@ export function ProfilePage() {
   const tabs: Array<[ProfileTab, string, React.ReactNode]> = [
     ['overview', t('Overview'), <CircleUserRound />],
     ['evidence', `${t('Evidence')}${pending ? ` (${pending})` : ''}`, <BookOpenCheck />],
+    ['graph', t('Evidence graph'), <GitBranch />],
     ['river', t('Career'), <Sparkles />],
     ['artifacts', t('Artifacts'), <FileStack />],
     ['github', t('GitHub'), <GitBranch />],
@@ -329,6 +332,7 @@ export function ProfilePage() {
       )}
 
       {tab === 'evidence' && <div className="profile-scroll"><EvidenceInbox claims={claims.data} /></div>}
+      {tab === 'graph' && <section className="workbench-panel"><Suspense fallback={<Loading label={t('Mapping your professional twin')} />}><ProfileGraphView /></Suspense></section>}
 
       {tab === 'river' && (
         <div className="profile-career">

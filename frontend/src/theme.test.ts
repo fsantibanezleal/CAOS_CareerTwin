@@ -39,6 +39,30 @@ function stylesheets(): string[] {
 }
 
 describe('theme ownership', () => {
+  it('keeps every match status readable on its tinted normal and hover surfaces', () => {
+    const tokens = readFileSync(join(SRC, 'tokens.css'), 'utf8')
+    const boundary = tokens.indexOf(':root[data-theme="dark"]')
+    const luminance = (rgb: number[]) => rgb.map((value) => {
+      const channel = value / 255
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    }).reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index]!, 0)
+    for (const theme of [tokens.slice(0, boundary), tokens.slice(boundary)]) {
+      const color = (name: string) => {
+        const hex = new RegExp(`${name}:\\s*#([\\da-f]{6});`, 'i').exec(theme)?.[1]
+        expect(hex, name).toBeDefined()
+        return [0, 2, 4].map((offset) => Number.parseInt(hex!.slice(offset, offset + 2), 16))
+      }
+      for (const name of ['--status-met', '--status-partial', '--status-missing', '--status-conflict', '--status-unknown', '--green', '--amber', '--red']) {
+        const ink = color(name)
+        for (const name of ['--surface', '--surface-2']) {
+          const background = color(name).map((channel, index) => channel * 0.86 + ink[index]! * 0.14)
+          const values = [luminance(ink), luminance(background)].sort((a, b) => a - b)
+          expect((values[1]! + 0.05) / (values[0]! + 0.05)).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+
   it('declares palette tokens in tokens.css and nowhere else', () => {
     const offenders: string[] = []
     for (const name of stylesheets()) {

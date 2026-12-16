@@ -226,7 +226,14 @@ function GraphInspector({ data, selectedId, variant, onSelect, onClose }: { data
   useEffect(() => {
     if (selectedId && window.matchMedia('(max-width: 1100px)').matches) document.querySelector('.graph-inspector.open')?.scrollIntoView({ block: 'nearest' })
   }, [selectedId])
-  const selected = data.nodes.find((node) => node.id === selectedId)
+  const record = data.nodes.find((node) => node.id === selectedId)
+  // Structural strength values arrange the drawing; they are not measurements.
+  // Only a skill level is shown as strength, and evidence carries its supplied confidence.
+  const selected = record && {
+    ...record,
+    strength: record.type === 'skill' ? record['strength'] : undefined,
+    confidence: record.type === 'evidence' ? record['confidence'] ?? record['strength'] : record['confidence'],
+  }
   const selectedEdges = selected ? data.edges.filter((edge) => edge.source === selected.id || edge.target === selected.id) : []
   const other = (edge: GraphEdge) => data.nodes.find((node) => node.id === (edge.source === selectedId ? edge.target : edge.source))
   return <aside className={`graph-inspector ${selected ? 'open' : ''}`} aria-live="polite">{selected ? <><header><div><span><i style={{ background: nodePalette()[selected.type] ?? nodePalette().unknown }} />{t(selected.type)}</span><h3>{selected.label}</h3></div><button className="icon-button" onClick={onClose} aria-label={t('Close graph inspector')}><X /></button></header><div className="inspector-metrics">{selected['strength'] !== undefined && <span><b>{Math.round(Number(selected['strength']) * 100)}%</b>{t('Strength')}</span>}{selected['confidence'] !== undefined && <span><b>{Math.round(Number(selected['confidence']) * 100)}%</b>{t('Confidence')}</span>}<span><b>{selectedEdges.length}</b>{t('Connections')}</span></div><dl>{Object.entries(selected).filter(([key, value]) => !['id', 'label', 'type', 'strength', 'confidence'].includes(key) && value !== undefined && value !== null && value !== '').map(([key, value]) => <div key={key}><dt>{t(key.replaceAll('_', ' '))}</dt><dd>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>)}</dl><section><h4>{t('Typed relationships')}</h4>{selectedEdges.length ? selectedEdges.map((edge) => { const neighbor = other(edge); return <button key={edge.id} onClick={() => neighbor && onSelect(neighbor.id)}><span>{t(String(edge['type'] ?? 'related'))}</span><b>{neighbor?.label}</b></button> }) : <p>{t('No typed relationships for this entity.')}</p>}</section></> : <div className="inspector-empty"><h3>{t(variant === 'profile' ? 'Inspect an evidence path' : 'Inspect a search relationship')}</h3><p>{t(variant === 'profile' ? 'Select a node to see its exact metadata and typed relationships. Hover to isolate its neighborhood.' : 'Select a node to inspect how roles, requirements, employers, and search scenarios connect.')}</p></div>}</aside>
@@ -254,7 +261,7 @@ function RelationshipAtlas({ data, variant }: { data: ProfileGraphData['graph'];
         <div className="graph-alt-layout"><div className="table-scroll"><table><thead><tr><th>{t('Entity')}</th><th>{t('Type')}</th><th>{t('Connections')}</th></tr></thead><tbody>{visibleNodes.map((node) => <tr key={node.id}><td><button className="graph-table-entity" onClick={() => setSelectedId(node.id)}>{node.label}</button></td><td><span className={`entity-dot type-${node.type}`} />{t(node.type)}</td><td>{data.edges.filter((edge) => edge.source === node.id || edge.target === node.id).length}</td></tr>)}</tbody></table>{!visibleNodes.length && <EmptyState title={t('No entities match these filters')} description={t('Clear the search or entity-type filter to restore the graph universe.')} />}</div>{inspector}</div>
       ) : lens === 'matrix' ? <div className="graph-alt-layout"><GraphMatrix nodes={visibleNodes} edges={data.edges} onSelect={setSelectedId} />{inspector}</div> : (
         <div className="graph-workbench">
-        <div className="sigma-stage" role="img" aria-label={t(variant === 'profile' ? 'Interactive professional evidence network' : 'Interactive opportunity knowledge network')}>
+        <div className="sigma-stage" role="figure" aria-label={t(variant === 'profile' ? 'Interactive professional evidence network' : 'Interactive opportunity knowledge network')}>
           <SigmaContainer settings={sigmaSettings}><RelationshipGraphLoader data={data} edgeColor={graphTheme.edge} /><RelationshipGraphController query={query} type={type} selected={activeSelectedId} focusSelection={focusSelection} resetSignal={resetSignal} theme={graphTheme} onSelect={setSelectedId} /></SigmaContainer>
           <div className="graph-camera-controls"><button className="icon-button" onClick={() => setResetSignal((value) => value + 1)} aria-label={t('Fit graph to view')} title={t('Fit graph to view')}><RotateCcw /></button><button className={`icon-button ${focusSelection ? 'active' : ''}`} disabled={!activeSelectedId} aria-pressed={focusSelection} onClick={() => setFocusSelection((value) => !value)} aria-label={t('Focus selected neighborhood')} title={t('Focus selected neighborhood')}><Focus /></button></div>
           <div className="graph-legend">{types.map((item) => <button key={item} className={type === item ? 'active' : ''} aria-pressed={type === item} onClick={() => setType(type === item ? '' : item)}><i style={{ background: nodePalette()[item] ?? nodePalette().unknown }} />{t(item)}</button>)}</div>
@@ -268,6 +275,11 @@ function RelationshipAtlas({ data, variant }: { data: ProfileGraphData['graph'];
 
 export function OpportunityNetwork({ data }: { data: OpportunityGraphData['graph'] }) {
   return <RelationshipAtlas data={data} variant="opportunity" />
+}
+
+/** Inspect the seeker's evidence paths without treating an interactive graph as an image. */
+export function ProfessionalNetwork({ data }: { data: ProfileGraphData['graph'] }) {
+  return <RelationshipAtlas data={data} variant="profile" />
 }
 
 /** Explore saved-role signals, then inspect the exact roles behind a selected facet. */
