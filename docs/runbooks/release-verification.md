@@ -49,6 +49,9 @@ Filtered/quick runs are diagnostic only; release acceptance requires the complet
 Set `CAREERTWIN_VITE_CACHE_DIR` and `CAREERTWIN_BUILD_DIR` to external cache/build directories
 when running Vite or frontend tests locally. These overrides do not change deployed assets or
 the default CI build contract. Never place private profile exports in frontend build output.
+For isolated Python checks, `CAREERTWIN_TEST_DATABASE_URL` selects a disposable test database;
+also set `BLOB_ROOT`, `COVERAGE_FILE`, pytest's `--basetemp`, and cache controls to private external
+locations. Never point that variable at a seeker database: tests recreate its schema.
 
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only

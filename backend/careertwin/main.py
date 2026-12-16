@@ -11,7 +11,6 @@ import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from sqlalchemy import text
 
@@ -33,6 +32,7 @@ from careertwin.api import (
 )
 from careertwin.config import get_settings
 from careertwin.database import SessionLocal
+from careertwin.frontend import mount_frontend_assets
 from careertwin.services.crypto_keys import decode_aes256_key
 from careertwin.services.ingestion import clamav_ready
 
@@ -171,8 +171,7 @@ frontend_dist = next(
     (candidate for candidate in frontend_candidates if (candidate / "index.html").is_file()),
     frontend_candidates[0],
 )
-if (frontend_dist / "assets").exists():
-    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
+mount_frontend_assets(app, frontend_dist)
 
 
 @app.get("/{path:path}", include_in_schema=False)

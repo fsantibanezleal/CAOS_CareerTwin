@@ -9,7 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 os.environ["APP_ENV"] = "test"
-os.environ["DATABASE_URL"] = "sqlite:///./data/private/test.sqlite3"
+os.environ["DATABASE_URL"] = os.environ.get(
+    "CAREERTWIN_TEST_DATABASE_URL", "sqlite:///./data/private/test.sqlite3"
+)
 os.environ["APP_SECRET_KEY"] = "test-secret-that-is-long-and-never-production"
 os.environ["APP_CSRF_SECRET"] = "test-csrf-secret-that-is-long-and-never-production"
 os.environ["LLM_DEFAULT_PROVIDER"] = "contract"

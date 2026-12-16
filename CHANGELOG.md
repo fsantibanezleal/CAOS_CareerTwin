@@ -4,6 +4,12 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
 
 ## [Unreleased]
 
+### Fixed
+
+- Serve self-hosted fonts from the production HTTP app instead of falling through to SPA HTML.
+- Keep dashboard summary descriptions inside valid definition-list groups.
+- Allow frontend cache, build and responsive-gate output directories outside the checkout.
+
 ### Security
 
 - Refresh both container images (issue #288): current Wolfi and Python base digests, every database apk pin,

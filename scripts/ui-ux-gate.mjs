@@ -82,7 +82,7 @@ async function fit(page, label) {
   assert.equal(state.width, state.viewportWidth, `${label}: fixed document width`)
   assert.equal(state.height, state.viewportHeight, `${label}: fixed document height`)
   assert(!(await page.getByRole('alert').filter({ hasText: /Something needs attention|Algo requiere atención/ }).count()), `${label}: no broken route`)
-  if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath })
+  assert(await page.evaluate(() => Boolean(window.axe)), 'Accessibility probe initialized without weakening the application CSP')
   const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map((item) => ({ id: item.id, impact: item.impact, targets: item.nodes.map((node) => node.target) })))
   assert.equal(violations.length, 0, `${label}: accessibility violations ${JSON.stringify(violations)}`)
 }
@@ -92,6 +92,7 @@ try {
     const id = `${width}x${height}-${theme}-${locale}`
     executed += 1
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' })
+    await page.addInitScript({ path: axePath })
     page.on('pageerror', (error) => errors.push(`${id}: ${error.name}`))
     try {
       await page.goto(base, { waitUntil: 'networkidle' })
