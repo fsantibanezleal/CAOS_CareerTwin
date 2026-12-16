@@ -8,6 +8,8 @@ All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning
 
 - Pin the upstream PostgreSQL startup script by commit and SHA-256 rather than an
   unavailable distribution package; verify initialization on an empty isolated volume.
+- Disable copilot queue/retry when the requested external provider is unavailable,
+  retaining message drafts and deterministic document upload.
 - Serve self-hosted fonts from the production HTTP app instead of falling through to SPA HTML.
 - Keep dashboard summary descriptions inside valid definition-list groups.
 - Allow frontend cache, build and responsive-gate output directories outside the checkout.
