@@ -67,7 +67,7 @@ RUN addgroup -S -g 70 postgres \
         bash=5.3-r15 \
         ca-certificates-bundle=20261118-r0 \
         glibc-2.44-locale-en=2.44-r32 \
-        gosu=1.20-r1 \
+        gosu=1.20-r2 \
         libcrypto3=3.6.5-r5 \
         libedit=3.1-r21 \
         libicu79=79.1-r2 \

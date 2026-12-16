@@ -1,5 +1,8 @@
 # Changelog
 
+- Rebuild the PostgreSQL privilege helper on patched Go 1.27.5 (`gosu` 1.20-r2),
+  retaining strict HIGH-severity image scanning and verifying user/group switching.
+
 All notable changes follow Keep a Changelog. CareerTwin uses semantic versioning.
 
 ## [Unreleased]
