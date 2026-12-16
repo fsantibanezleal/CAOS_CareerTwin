@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { buildJourneys } from './pipeline'
-import { attentionItems, dodge, forwardMove, mapDomain, niceTicks, placeLabels, rolePoints, type Rect } from './today'
+import { attentionItems, dodge, forwardMove, mapDomain, niceTicks, payUnitKey, placeLabels, rolePoints, type Rect } from './today'
 import type { Application, CareerTask, MatchRun, Opportunity, Skill, StageEvent } from './types'
 
 const NOW = Date.parse('2026-09-18T12:00:00Z')
 
-function opportunity(id: string, pay: Record<string, number> | null, title = `Role ${id}`): Opportunity {
+function opportunity(id: string, pay: Record<string, number | string> | null, title = `Role ${id}`): Opportunity {
   return {
     id, title, employer: `Employer ${id}`, description: '', source_kind: 'manual', industry: '', area: '', seniority: '', location: '', remote_mode: 'unspecified',
-    compensation: pay ?? {}, status: 'watching', version: 1, structured_data: {}, requirements: [], created_at: '', updated_at: '',
+    compensation: pay ? { currency: 'CLP', basis: 'net', period: 'month', ...pay } : {}, status: 'watching', version: 1, structured_data: {}, requirements: [], created_at: '', updated_at: '',
   }
 }
 function run(opportunityId: string, score: number, statuses: string[] = []): MatchRun {
@@ -42,6 +42,13 @@ const EVENTS = [
 const JOURNEYS = buildJourneys(APPS, EVENTS, new Map(OPPS.map((item) => [item.id, item])), RUNS, NOW)
 
 describe('role map', () => {
+  it('keeps currency, gross/net and periods separate and excludes unspecified or invalid units', () => {
+    const items = [opportunity('clp', { ask_low: 10, ask_high: 20 }), opportunity('usd', { ask_low: 10, ask_high: 20, currency: 'USD' }), opportunity('gross', { ask_low: 10, ask_high: 20, basis: 'gross' }), opportunity('annual', { ask_low: 10, ask_high: 20, period: 'annual' }), opportunity('unknown', { ask_low: 10, ask_high: 20, currency: '' }), opportunity('invalid', { ask_low: 20, ask_high: 10 })]
+    const result = rolePoints(items, new Map(items.map((item) => [item.id, run(item.id, 0.8)])), [])
+    expect(result.placed.map((point) => payUnitKey(point.unit))).toEqual(['CLP|net|month', 'USD|net|month', 'CLP|gross|month', 'CLP|net|year'])
+    expect(result.placed.every((point) => point.askLow === 10 && point.askHigh === 20)).toBe(true)
+    expect(result.unplaced.map((item) => item.id)).toEqual(['unknown', 'invalid'])
+  })
   it('places roles with a fit and an ask, and lists the rest', () => {
     const { placed, unplaced } = rolePoints(OPPS, RUNS, JOURNEYS)
     expect(placed.map((point) => point.id)).toEqual(['a', 'b'])
@@ -99,9 +106,18 @@ describe('role map', () => {
   it('sets roles at the same fit side by side and leaves distant ones in place', () => {
     const offsets = dodge([500, 500, 505, 300], 18)
     expect(offsets[3]).toBe(0)
-    const cluster = [offsets[0]!, offsets[1]!, offsets[2]!].sort((a, b) => a - b)
-    expect(cluster).toEqual([-18, 0, 18])
+    const cluster = [500 + offsets[0]!, 500 + offsets[1]!, 505 + offsets[2]!].sort((a, b) => a - b)
+    expect(cluster[1]! - cluster[0]!).toBeCloseTo(18)
+    expect(cluster[2]! - cluster[1]!).toBeCloseTo(18)
     expect(dodge([100, 200])).toEqual([0, 0])
+  })
+  it('separates adjacent dense clusters and stays in the plot bounds', () => {
+    const xs = [80, 80, 80, 110, 110, 110]
+    const offsets = dodge(xs, 18, { min: 64, max: 400 })
+    const drawn = xs.map((x, i) => x + offsets[i]!).sort((a, b) => a - b)
+    expect(drawn[0]).toBeGreaterThanOrEqual(64)
+    expect(drawn.at(-1)).toBeLessThanOrEqual(400)
+    for (let i = 1; i < drawn.length; i++) expect(drawn[i]! - drawn[i - 1]!).toBeGreaterThanOrEqual(18 - 1e-9)
   })
 })
 

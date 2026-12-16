@@ -8,7 +8,7 @@ import { RoleMap } from '../components/RoleMap'
 import { SalaryBand, type Compensation } from '../components/SalaryBand'
 import { useI18n } from '../i18n'
 import { ACTIVE_STAGES, buildJourneys, calendarItems, capitalize } from '../pipeline'
-import { attentionItems, rolePoints, type AttentionItem } from '../today'
+import { attentionItems, payUnitKey, rolePoints, type AttentionItem } from '../today'
 import type { Application, CareerTask, Dashboard, MatchRun, Opportunity, Skill, StageEvent } from '../types'
 
 /**
@@ -24,6 +24,7 @@ export function TodayPage() {
   const { formatDate, plural, t } = useI18n()
   const [now] = useState(() => Date.now())
   const [selectedRole, setSelectedRole] = useState<string>()
+  const [selectedUnit, setSelectedUnit] = useState('')
   const today = useQuery({ queryKey: ['today'], queryFn: () => api<Dashboard>('/api/workspace/today') })
   const opportunities = useQuery({ queryKey: ['opportunities'], queryFn: () => api<Opportunity[]>('/api/opportunities') })
   const matches = useQuery({ queryKey: ['matches'], queryFn: () => api<MatchRun[]>('/api/matches') })
@@ -40,6 +41,9 @@ export function TodayPage() {
   }, [matches.data])
   const journeys = useMemo(() => buildJourneys(applications.data ?? [], events.data ?? [], opportunityMap, latestRun, now), [applications.data, events.data, opportunityMap, latestRun, now])
   const roles = useMemo(() => rolePoints(opportunities.data ?? [], latestRun, journeys), [opportunities.data, latestRun, journeys])
+  const units = [...new Set(roles.placed.map((point) => payUnitKey(point.unit)))].sort((a, b) => roles.placed.filter((point) => payUnitKey(point.unit) === b).length - roles.placed.filter((point) => payUnitKey(point.unit) === a).length || a.localeCompare(b))
+  const activeUnit = units.includes(selectedUnit) ? selectedUnit : units[0] ?? ''
+  const mapRoles = roles.placed.filter((point) => payUnitKey(point.unit) === activeUnit)
 
   const queries = [today, opportunities, matches, applications, events, tasks, skills]
   if (queries.some((query) => query.isPending)) return <Loading label={t('Building your career control room')} />
@@ -52,8 +56,8 @@ export function TodayPage() {
     .dated.filter((item) => Date.parse(item.at) <= now)
     .slice(-6)
     .reverse()
-  const byFit = [...roles.placed].sort((a, b) => b.fit - a.fit)
-  const selected = roles.placed.find((point) => point.id === selectedRole) ?? byFit[0]
+  const byFit = [...mapRoles].sort((a, b) => b.fit - a.fit)
+  const selected = mapRoles.find((point) => point.id === selectedRole) ?? byFit[0]
   const selectedRoleData = selected ? opportunityMap.get(selected.id) : undefined
   const applicationTotal = Object.values(data.applications_by_stage).reduce((sum, value) => sum + value, 0)
   const backed = skills.data.filter((skill) => skill.evidence_count > 0).length
@@ -121,7 +125,7 @@ export function TodayPage() {
           <div>
             <dt>{t('Roles in view')}</dt>
             <dd>{data.active_opportunities}</dd>
-            <dd className="td-description"><small>{plural(roles.placed.length, '{count} on the map', '{count} on the map')}</small></dd>
+            <dd className="td-description"><small>{plural(mapRoles.length, '{count} on the map', '{count} on the map')}</small></dd>
           </div>
           <div className="apps">
             <dt>{t('Applications')}</dt>
@@ -163,8 +167,8 @@ export function TodayPage() {
             <header>
               <h2>{t('Roles by fit and salary ask')}</h2>
               <ul className="td-legend">
-                {roles.placed.some((point) => point.stage === null) ? <li className="stage-untracked">{t('Not tracked')}</li> : null}
-                {ACTIVE_STAGES.filter((stage) => roles.placed.some((point) => point.stage === stage)).map((stage) => (
+                {mapRoles.some((point) => point.stage === null) ? <li className="stage-untracked">{t('Not tracked')}</li> : null}
+                {ACTIVE_STAGES.filter((stage) => mapRoles.some((point) => point.stage === stage)).map((stage) => (
                   <li key={stage} className={`stage-${stage}`}>
                     {capitalize(t(stage))}
                   </li>
@@ -174,10 +178,11 @@ export function TodayPage() {
                 </li>
               </ul>
             </header>
-            {roles.placed.length ? (
-              <RoleMap points={roles.placed} selectedId={selected?.id} onSelect={setSelectedRole} />
+            {units.length ? <label className="pay-unit-control" title={t('Only matching currency, pay basis, and period share an axis. No conversion is applied.')}><span>{t('Salary comparison units')}</span><select aria-label={t('Salary comparison units')} value={activeUnit} onChange={(event) => setSelectedUnit(event.target.value)}>{units.map((unit) => <option key={unit} value={unit}>{unit.split('|').map((part) => t(part)).join(' / ')}</option>)}</select></label> : null}
+            {mapRoles.length ? (
+              <RoleMap points={mapRoles} selectedId={selected?.id} onSelect={setSelectedRole} />
             ) : (
-              <p className="ad-empty">{t('No role has both a match run and a researched salary band yet.')}</p>
+              <p className="ad-empty">{t('A plotted role needs a match run, salary range, currency, pay basis, and period.')}</p>
             )}
             {selected ? (
               <article className="td-role" aria-label={selected.title}>
@@ -221,7 +226,7 @@ export function TodayPage() {
             ) : null}
             {roles.unplaced.length ? (
               <p className="td-unplaced">
-                {t('Not drawn, missing a match run or a salary band: {roles}', { roles: roles.unplaced.map((item) => item.title).join(', ') })}
+                {t('Not drawn, missing a match, valid salary range, or explicit salary units: {roles}', { roles: roles.unplaced.map((item) => item.title).join(', ') })}
               </p>
             ) : null}
           </section>

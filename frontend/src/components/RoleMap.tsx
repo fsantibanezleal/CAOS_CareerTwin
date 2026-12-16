@@ -31,7 +31,7 @@ export function RoleMap({ points, selectedId, onSelect }: { points: RolePoint[];
   const y = (pay: number) => MARGIN.top + plotH - ((pay - domain.pay[0]) / (domain.pay[1] - domain.pay[0])) * plotH
   const fitTicks = niceTicks(domain.fit[0], domain.fit[1], Math.max(3, Math.floor(plotW / 70)))
   const payTicks = niceTicks(domain.pay[0], domain.pay[1], Math.max(3, Math.floor(plotH / 56)))
-  const offsets = dodge(points.map((point) => x(point.fit)), GAP)
+  const offsets = dodge(points.map((point) => x(point.fit)), GAP, { min: MARGIN.left + 12, max: MARGIN.left + plotW - 12 })
   const placed = points.map((point, index) => ({ point, cx: x(point.fit) + (offsets[index] ?? 0), cy: y((point.askLow + point.askHigh) / 2) }))
   const label = (text: string) => (text.length > LABEL_CHARS ? `${text.slice(0, LABEL_CHARS - 1)}\u2026` : text)
   const labels = placeLabels(
@@ -58,8 +58,10 @@ export function RoleMap({ points, selectedId, onSelect }: { points: RolePoint[];
               </g>
             ))}
             <text className="rm-axis rm-axis-x" x={MARGIN.left + plotW} y={MARGIN.top + plotH + 38}>{t('Fit')}</text>
-            <text className="rm-axis rm-axis-y" x={MARGIN.left - 8} y={MARGIN.top - 6}>{t('Ask, monthly')}</text>
+            <text className="rm-axis rm-axis-y" x={MARGIN.left} y={MARGIN.top - 6} style={{ textAnchor: 'start' }}>{t('Ask')}</text>
           </g>
+          {/* All generous hit targets stay behind every visible mark, never over another dot. */}
+          <g aria-hidden>{placed.map(({ point, cx }) => <rect key={point.id} className="rm-hit" x={cx - 12} y={y(point.askHigh) - 12} width={24} height={y(point.askLow) - y(point.askHigh) + 24} onClick={() => onSelect(point.id)} onMouseEnter={() => setHover(point.id)} onMouseLeave={() => setHover(null)} />)}</g>
           {placed.map(({ point, cx, cy }) => {
             const selected = point.id === selectedId
             const text = label(point.employer || point.title)
@@ -69,6 +71,7 @@ export function RoleMap({ points, selectedId, onSelect }: { points: RolePoint[];
                 key={point.id}
                 className={`rm-role stage-${point.stage ?? 'untracked'}${selected ? ' selected' : ''}${hover === point.id ? ' hover' : ''}`}
                 data-role={point.id}
+                data-offset-x={offsets[points.indexOf(point)] ?? 0}
                 tabIndex={0}
                 role="button"
                 aria-pressed={selected}
@@ -85,8 +88,7 @@ export function RoleMap({ points, selectedId, onSelect }: { points: RolePoint[];
                 onFocus={() => setHover(point.id)}
                 onBlur={() => setHover(null)}
               >
-                {/* A wide transparent target: a 6px bar is hard to hit. */}
-                <rect className="rm-hit" x={cx - 12} y={y(point.askHigh) - 12} width={24} height={y(point.askLow) - y(point.askHigh) + 24} />
+                <line className="rm-anchor" x1={x(point.fit)} x2={cx} y1={cy} y2={cy} aria-hidden />
                 {point.centralLow !== undefined && point.centralHigh !== undefined ? <line className="rm-central" x1={cx} x2={cx} y1={y(point.centralLow)} y2={y(point.centralHigh)} /> : null}
                 <line className="rm-ask" x1={cx} x2={cx} y1={y(point.askLow)} y2={y(point.askHigh)} />
                 {point.floor !== undefined ? <line className="rm-floor" x1={cx - 7} x2={cx + 7} y1={y(point.floor)} y2={y(point.floor)} /> : null}

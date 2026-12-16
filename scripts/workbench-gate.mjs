@@ -620,11 +620,11 @@ for (const viewport of phase('today')) {
         const [a, b] = [ticks[0], ticks.at(-1)]
         return a.value + ((at - a.at) / (b.at - a.at)) * (b.value - a.value)
       }
-      const pxPerFit = xs.length > 1 ? Math.abs((xs.at(-1).at - xs[0].at) / (xs.at(-1).value - xs[0].value)) : 1
       const drawn = [...document.querySelectorAll('.rm-role')].map((g) => {
         const ask = g.querySelector('.rm-ask').getBoundingClientRect()
-        const dot = g.querySelector('.rm-dot').getBoundingClientRect()
-        return { id: g.dataset.role, fit: invert(xs, dot.left + dot.width / 2), askHigh: invert(ys, ask.top), askLow: invert(ys, ask.bottom) }
+        const anchor = g.querySelector('.rm-anchor')
+        const exact = new DOMPoint(anchor.x1.baseVal.value, anchor.y1.baseVal.value).matrixTransform(anchor.getScreenCTM())
+        return { id: g.dataset.role, fit: invert(xs, exact.x), askHigh: invert(ys, ask.top), askLow: invert(ys, ask.bottom) }
       })
       return {
         scrollY: Math.max(doc.scrollHeight - innerHeight, main.scrollHeight - main.clientHeight),
@@ -633,8 +633,8 @@ for (const viewport of phase('today')) {
         tiny: [...document.querySelectorAll('.page-contained *')].filter((el) => hasText(el) && parseFloat(getComputedStyle(el).fontSize) < 12).length,
         figures: { fit: figure('.fit'), applications: figure('.apps'), claims: figure('div:nth-child(4)'), skills: figure('.skills') },
         drawn,
-        // Roles set side by side move up to this far, in fit points, from their true position.
-        tolerance: 18 / pxPerFit + 0.6,
+        // Read the drawn exact-fit connector, not the collision-avoiding display offset.
+        tolerance: 0.6,
         payRange: ys.length > 1 ? Math.abs(ys.at(-1).value - ys[0].value) : 1,
         applicationItems: document.querySelectorAll('.ta-item[data-kind="application"]').length,
         labelsOverlap: (() => {

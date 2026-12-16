@@ -7,6 +7,10 @@ const analyticalStyles = readFileSync(resolve(process.cwd(), 'src/analytical-wor
 const workbenchStyles = readFileSync(resolve(process.cwd(), 'src/opportunity-brief.css'), 'utf8')
 
 describe('viewport ownership contract', () => {
+  it('bounds the role list and keeps populated artifact text legible', () => {
+    expect(workbenchStyles).toMatch(/\.page-contained \.opportunities-layout \{[^}]*align-items: stretch/s)
+    expect(analyticalStyles).toMatch(/\.artifact-grid pre \{[^}]*font-size: var\(--text-xs\)/s)
+  })
   it('keeps phone insight summaries visible without an unfocusable horizontal scroller', () => {
     expect(analyticalStyles).toMatch(/\.workbench-panel \.insight-strip \{[^}]*flex-wrap: wrap[^}]*overflow: visible/s)
   })

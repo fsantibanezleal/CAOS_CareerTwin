@@ -59,6 +59,7 @@
 
 .page-contained .opportunities-layout {
   display: grid;
+  align-items: stretch;
   grid-template-columns: clamp(210px, 17vw, 300px) minmax(0, 1fr);
   gap: var(--space-4);
   min-height: 0;

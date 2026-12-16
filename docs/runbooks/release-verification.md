@@ -47,6 +47,9 @@ WCAG checks across EN/ES, both themes and short-height viewports. It uses the sa
 credential variables. Set `CAREERTWIN_GATE_OUTPUT_DIR` to an external artifact directory
 (for example `E:/_Temp/careertwin-ui-acceptance`) rather than storing screenshots in the checkout.
 Filtered/quick runs are diagnostic only; release acceptance requires the complete matrix.
+Async panels must finish loading before measurement/capture. Populate the disposable fixture
+with both known and missing salary bands, confirmed and proposed evidence, a processed source
+and generated artifacts, so a passing layout is not merely an empty-state or spinner check.
 Set `CAREERTWIN_VITE_CACHE_DIR` and `CAREERTWIN_BUILD_DIR` to external cache/build directories
 when running Vite or frontend tests locally. These overrides do not change deployed assets or
 the default CI build contract. Never place private profile exports in frontend build output.
