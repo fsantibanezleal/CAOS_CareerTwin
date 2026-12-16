@@ -83,6 +83,7 @@ export function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const conversations = useQuery({ queryKey: ['agent-conversations'], queryFn: () => api<ConversationSummary[]>('/api/agent/conversations'), enabled: open })
   const [provider, setProvider] = useState('')
   const selectedProvider = provider || providers.data?.default || ''
+  const providerReady = Boolean(selectedProvider && providers.data?.providers.includes(selectedProvider))
   const run = useQuery({
     queryKey: ['agent-run', activeRun?.id],
     queryFn: () => api<AgentRun>(`/api/agent/runs/${activeRun?.id}`),
@@ -153,15 +154,15 @@ export function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     return () => { live = false }
   }, [currentRun?.conversation_id, currentRun?.id, currentRun?.status])
 
+  const busy = send.isPending || ['queued', 'claimed', 'retrying', 'running'].includes(currentRun?.status ?? '')
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const message = input.trim()
-    if (!message) return
+    if (!message || !providerReady || busy) return
     setMessages((current) => [...current, { role: 'user', content: message }])
     setInput('')
     send.mutate(message)
   }
-  const busy = send.isPending || ['queued', 'claimed', 'retrying', 'running'].includes(currentRun?.status ?? '')
   const error = send.error || run.error || cancel.error || retry.error || upload.error || conversations.error || loadConversation.error || removeConversation.error
 
   const stopVoice = () => {
@@ -290,14 +291,14 @@ export function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         {messages.length === 0 && <div className="chat-welcome"><Sparkles /><h3>{t('What are you working toward?')}</h3><p>{t('Ask about your evidence, a saved opportunity, a match gap, or your application plan.')}</p><button onClick={() => setInput(t('Where is my profile evidence weakest?'))}>{t('Review my evidence coverage')}</button><button onClick={() => setInput(t('What should I prioritize for my saved opportunities?'))}>{t('Prioritize next actions')}</button></div>}
         {messages.map((message, index) => <article key={index} className={`chat-message ${message.role}`}><span>{message.role === 'assistant' ? 'CareerTwin' : t('You')}</span><p>{message.content}</p>{message.citations && message.citations.length > 0 && <details><summary>{plural(message.citations.length, '{count} evidence citation', '{count} evidence citations')}</summary>{message.citations.map((citation) => <div key={citation.evidence_id} className="citation">{citation.label}</div>)}</details>}</article>)}
         {busy && <div className="chat-thinking"><i /><i /><i /><span>{currentRun ? t('{status} · attempt {attempt}', { status: t(currentRun.status), attempt: currentRun.attempt }) : t('Persisting the run')}</span>{currentRun && <button className="button ghost" onClick={() => cancel.mutate()}><Ban /> {t('Cancel')}</button>}</div>}
-        {currentRun && ['failed', 'cancelled'].includes(currentRun.status) && <div className="run-recovery"><span className={`status-badge ${currentRun.status}`}>{t(currentRun.status)}</span><p>{currentRun.error_code ? t('Safe failure: {code}', { code: currentRun.error_code }) : t('The run stopped before publishing an answer.')}</p><button className="button secondary" onClick={() => retry.mutate()} disabled={retry.isPending}><RotateCcw /> {t('Retry from checkpoint')}</button></div>}
+        {currentRun && ['failed', 'cancelled'].includes(currentRun.status) && <div className="run-recovery"><span className={`status-badge ${currentRun.status}`}>{t(currentRun.status)}</span><p>{currentRun.error_code ? t('Safe failure: {code}', { code: currentRun.error_code }) : t('The run stopped before publishing an answer.')}</p><button className="button secondary" onClick={() => retry.mutate()} disabled={retry.isPending || !providers.data?.providers.includes(currentRun.provider)}><RotateCcw /> {t('Retry from checkpoint')}</button></div>}
         {error && <ErrorState error={error} />}
       </div>
       <form className="chat-composer" onSubmit={submit}>
         <div className="composer-tools"><select aria-label={t('Model provider')} value={selectedProvider} onChange={(event) => setProvider(event.target.value)} disabled={!providers.data?.providers.length}>{(providers.data?.providers ?? []).map((name) => <option key={name}>{name}</option>)}</select><span>{t(providers.data?.configured ? 'External provider keys stay server-side' : 'Configure an external API to enable the copilot')}</span></div>
         {voiceStatus !== 'idle' && <div className={`voice-status ${voiceStatus}`} aria-live="polite"><i /> <span>{t(voiceStatus === 'connecting' ? 'Connecting to Grok Voice' : voiceStatus === 'listening' ? 'Listening' : voiceStatus === 'speaking' ? 'Grok is speaking' : 'Voice session unavailable')}</span>{voiceTranscript && <p>{voiceTranscript}</p>}</div>}
         <textarea aria-label={t('Message')} placeholder={t('Ask with context…')} value={input} onChange={(event) => setInput(event.target.value)} rows={3} />
-        <div><input ref={fileRef} type="file" hidden accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg" onChange={(event) => event.target.files?.[0] && upload.mutate(event.target.files[0])} /><button type="button" className="icon-button" onClick={() => fileRef.current?.click()} aria-label={t('Attach document')}><FileUp /></button>{voiceStatus === 'idle' || voiceStatus === 'error' ? <button type="button" className="button secondary" disabled={!providers.data?.voice.available} onClick={() => void startVoice()}><Mic size={16} /> {t('Talk with Grok')}</button> : <button type="button" className="button secondary" onClick={stopVoice}><MicOff size={16} /> {t('End voice')}</button>}<button className="button primary" disabled={busy || !input.trim() || !selectedProvider}><Send size={16} /> {t('Queue')}</button></div>
+        <div><input ref={fileRef} type="file" hidden accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg" onChange={(event) => event.target.files?.[0] && upload.mutate(event.target.files[0])} /><button type="button" className="icon-button" onClick={() => fileRef.current?.click()} aria-label={t('Attach document')}><FileUp /></button>{voiceStatus === 'idle' || voiceStatus === 'error' ? <button type="button" className="button secondary" disabled={!providers.data?.voice.available} onClick={() => void startVoice()}><Mic size={16} /> {t('Talk with Grok')}</button> : <button type="button" className="button secondary" onClick={stopVoice}><MicOff size={16} /> {t('End voice')}</button>}<button className="button primary" disabled={busy || !input.trim() || !providerReady}><Send size={16} /> {t('Queue')}</button></div>
       </form>
     </aside>
   )

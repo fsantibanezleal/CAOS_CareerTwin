@@ -19,6 +19,10 @@ password argument or an absolute URL.
 
 ## Hosted operations
 
+`verify-postgres-image.sh IMAGE` verifies fresh initialization, password rejection, privilege
+dropping, vector/collation contracts and persisted restart on an isolated container/volume.
+It publishes no port and removes only its own disposable resources in an exit trap.
+
 `vps-images.py` is a POSIX server-only, standard-library retention operator. It provides `preflight`,
 `checkpoint`, `plan`, and explicit `clean --apply`; the default is non-destructive. It retains the
 running release and two reviewed rollback pairs, protects container references, never deletes
@@ -35,7 +39,8 @@ Docling, embedding service, or model volume.
 through `CAREERTWIN_SMOKE_*` process environment. It never prints them and purges the temporary seeker.
 
 `workbench-gate.mjs` measures the Today, Opportunities, Matches, Profile and Pipeline workbenches against
-ADR-0071 on a live deployment, at 1280x800, 1600x900 and 2560x1440 in both themes. On every view
+ADR-0071 on a live deployment, at 1280x800, 1600x900 and 2560x1440 in both themes.
+`CAREERTWIN_GATE_OUTPUT_DIR` directs screenshots to external storage. On every view
 it checks document scroll, controls cut off the bar and text under 12px; per page it reads what is
 drawn against the API: each role's fit on first paint and requirements clipped by the brief; the
 cross-role matrix; the skill map's totals and rows that fall outside it; and on the pipeline the
