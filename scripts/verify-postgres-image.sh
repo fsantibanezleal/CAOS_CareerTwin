@@ -35,7 +35,12 @@ sql 'CREATE EXTENSION vector; CREATE TABLE release_contract (id integer primary 
 test "$(sql "SELECT extversion FROM pg_extension WHERE extname='vector';")" = 0.8.6
 test "$(sql "SELECT ('[1,2,3]'::vector <-> '[3,2,1]'::vector) > 2;")" = t
 test "$(sql 'SELECT datcollversion IS NOT DISTINCT FROM pg_database_collation_actual_version(oid) FROM pg_database WHERE datname=current_database();')" = t
-if docker exec -e PGPASSWORD=wrong-contract-password "$name" psql -h 127.0.0.1 -U careertwin -d careertwin_image_test -c 'SELECT 1;' >/dev/null 2>&1; then
+# initdb intentionally trusts local-loopback maintenance; test the same non-loopback
+# host rule used by app/worker instead, proving correct credentials before rejection.
+address="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")"
+test -n "$address"
+test "$(docker exec -e PGPASSWORD=image-contract-only-not-production "$name" psql -h "$address" -U careertwin -d careertwin_image_test -Atc 'SELECT 1;')" = 1
+if docker exec -e PGPASSWORD=wrong-contract-password "$name" psql -h "$address" -U careertwin -d careertwin_image_test -c 'SELECT 1;' >/dev/null 2>&1; then
   echo 'PostgreSQL incorrectly accepted an invalid password' >&2; exit 1
 fi
 docker restart "$name" >/dev/null
