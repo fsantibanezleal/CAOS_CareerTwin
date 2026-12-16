@@ -79,6 +79,9 @@ async function wheelEnd(page, selector) {
 }
 
 async function fit(page, label) {
+  // A valid viewport can still contain only a loading placeholder. Wait for actual
+  // async panel content before layout/accessibility measurements and screenshots.
+  await page.waitForFunction(() => ![...document.querySelectorAll('.page-contained .state-message[role="status"]')].some((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'), undefined, { timeout: 20000 })
   const state = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewportWidth: innerWidth, viewportHeight: innerHeight }))
   assert.equal(state.width, state.viewportWidth, `${label}: fixed document width`)
   assert.equal(state.height, state.viewportHeight, `${label}: fixed document height`)
