@@ -30,6 +30,10 @@ also exceeded their row width, and secondary editors lacked a consistent modal k
    Check fixed document geometry, the final expanded row, role navigation, responsive controls,
    graph alternatives, short-height fallback, dialogs, bilingual themes and console failures.
    DOM/component tests alone cannot establish visual reachability.
+7. The professional evidence network is an on-demand Profile view. Load its module and graph
+   projection only when selected, so restoring network/matrix/table inspection does not slow the
+   overview. Interactive graph containers use figure semantics, not a leaf image role that hides
+   their keyboard controls. Validate normal motion as well as reduced motion.
 
 ## Consequences
 

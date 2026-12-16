@@ -8,16 +8,18 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 const { CAREERTWIN_GATE_BASE: base, CAREERTWIN_GATE_EMAIL: email, CAREERTWIN_GATE_PASSWORD: password } = process.env
 assert(base && email && password && process.env.CAREERTWIN_GATE_DISPOSABLE === '1', 'Supply a disposable populated seeker through environment variables')
 const require = createRequire(process.env.CAREERTWIN_GATE_PLAYWRIGHT ?? new URL('../frontend/package.json', import.meta.url))
 const { chromium } = require('playwright')
-const output = fileURLToPath(new URL('../.run/ui-ux-gate/', import.meta.url))
+const output = `${resolve(process.env.CAREERTWIN_GATE_OUTPUT_DIR ?? fileURLToPath(new URL('../.run/ui-ux-gate/', import.meta.url)))}/`
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.CAREERTWIN_GATE_BROWSER_CHANNEL || undefined })
 const failures = []
 const errors = []
+const accessibilityFailures = []
 let executed = 0
 const axePath = fileURLToPath(new URL('../frontend/node_modules/axe-core/axe.min.js', import.meta.url))
 const cases = process.env.CAREERTWIN_GATE_QUICK ? [[1280, 800, 'dark', 'en'], [390, 844, 'light', 'en']] : [
@@ -81,16 +83,19 @@ async function fit(page, label) {
   assert.equal(state.width, state.viewportWidth, `${label}: fixed document width`)
   assert.equal(state.height, state.viewportHeight, `${label}: fixed document height`)
   assert(!(await page.getByRole('alert').filter({ hasText: /Something needs attention|Algo requiere atención/ }).count()), `${label}: no broken route`)
-  if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath })
+  assert(await page.evaluate(() => Boolean(window.axe)), 'Accessibility probe initialized without weakening the application CSP')
   const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map((item) => ({ id: item.id, impact: item.impact, targets: item.nodes.map((node) => node.target) })))
-  assert.equal(violations.length, 0, `${label}: accessibility violations ${JSON.stringify(violations)}`)
+  if (violations.length) accessibilityFailures.push({ view: label, violations })
 }
 
 try {
   for (const [width, height, theme, locale] of cases.filter((item) => !process.env.CAREERTWIN_GATE_CASE_FILTER || new RegExp(process.env.CAREERTWIN_GATE_CASE_FILTER).test(`${item[0]}x${item[1]}-${item[2]}-${item[3]}`))) {
     const id = `${width}x${height}-${theme}-${locale}`
+    const initialAccessibilityFailures = accessibilityFailures.length
     executed += 1
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' })
+    const motion = (width === 1280 && theme === 'dark') || (width === 390 && theme === 'light' && locale === 'es') ? 'no-preference' : 'reduce'
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: motion })
+    await page.addInitScript({ path: axePath })
     page.on('pageerror', (error) => errors.push(`${id}: ${error.name}`))
     try {
       await page.goto(base, { waitUntil: 'networkidle' })
@@ -99,25 +104,45 @@ try {
       await pointer(page, page.locator('form button.primary'))
       await page.locator('.shell-main').waitFor()
       if (await page.evaluate(() => document.documentElement.dataset.theme) !== theme) {
-        await pointer(page, page.locator('.topbar-actions > button').nth(1))
+        await Promise.all([
+          page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH').then((response) => assert(response.ok(), 'Theme preference persisted')),
+          (async () => {
+            const toggle = page.locator('.topbar-actions > button').nth(1)
+            if (await toggle.isVisible()) await pointer(page, toggle)
+            else {
+              await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ }))
+              await pointer(page, page.getByRole('menuitem', { name: /^(Use (light|dark) theme|Usar tema (claro|oscuro))$/ }))
+            }
+          })(),
+        ])
       }
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
       if (await page.evaluate(() => document.documentElement.lang) !== locale) {
-        const language = page.getByRole('button', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })
-        if (await language.isVisible()) await pointer(page, language)
-        else { await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ })); await pointer(page, page.getByRole('menuitem', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })) }
+        await Promise.all([
+          page.waitForResponse((response) => response.url().endsWith('/api/auth/preferences') && response.request().method() === 'PATCH').then((response) => assert(response.ok(), 'Language preference persisted')),
+          (async () => {
+            const language = page.getByRole('button', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })
+            if (await language.isVisible()) await pointer(page, language)
+            else { await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ })); await pointer(page, page.getByRole('menuitem', { name: /^(Switch to Spanish|Cambiar a inglés)$/ })) }
+          })(),
+        ])
       }
       assert.equal(await page.evaluate(() => document.documentElement.lang), locale)
       for (const route of ['/', '/profile', '/opportunities', '/matches', '/pipeline']) {
-        await pointer(page, page.locator(`.sidebar nav a[href="${route}"]`))
-        await page.waitForTimeout(300)
+        const navigation = page.locator(`.sidebar nav a[href="${route}"]`)
+        const routeTitle = (await navigation.innerText()).trim()
+        await pointer(page, navigation)
+        const toolbar = page.locator('.page-contained > .workbench-bar').filter({ has: page.getByRole('heading', { level: 1, name: routeTitle, exact: true }) }).first()
+        await toolbar.waitFor({ state: 'visible', timeout: 20000 })
         await fit(page, `${id} ${route}`)
-        const views = page.locator('.workbench-bar .bar-tabs button, .workbench-bar [role=tab]')
+        const views = toolbar.locator('.bar-tabs button, [role=tab]')
         const viewCount = await views.count()
         for (let view = 0; view < Math.max(viewCount, 1); view += 1) {
-          if (viewCount) await pointer(page, views.nth(view))
-          await page.waitForTimeout(250)
           const name = viewCount ? await views.nth(view).innerText() : 'primary'
+          if (viewCount) await pointer(page, views.nth(view))
+          await toolbar.waitFor({ state: 'visible', timeout: 20000 })
+          if (/^(Graph|Grafo|Evidence graph|Grafo de evidencia)$/.test(name.trim())) await page.locator('.graph-tools').waitFor({ state: 'visible', timeout: 20000 })
+          if (/^(Landscape|Panorama)$/.test(name.trim())) await page.locator('.landscape-controls').waitFor({ state: 'visible', timeout: 20000 })
           await fit(page, `${id} ${route} ${name}`)
           if (await page.locator('.sm').count()) {
             await pointer(page, page.locator('.sm-toggle input'))
@@ -155,6 +180,7 @@ try {
             await pointer(page, page.getByRole('button', { name: /^(Chart|Gráfico)$/, exact: true }))
             const field = page.getByRole('textbox', { name: /^(Find a landscape signal|Buscar una señal del panorama)$/ })
             await field.fill('python')
+            if (motion === 'no-preference') await page.waitForTimeout(350)
             const chart = page.locator('.landscape-chart')
             await chart.scrollIntoViewIfNeeded()
             const box = await chart.boundingBox()
@@ -205,19 +231,28 @@ try {
       await page.keyboard.press('Escape')
       await pointer(page, page.getByRole('button', { name: /^(Account menu|Menú de cuenta)$/ }))
       await pointer(page, page.getByRole('menuitem', { name: /^(Account administration|Administración de cuentas)$/ }))
+      await page.locator('.user-row').first().waitFor({ state: 'visible', timeout: 20000 })
       await fit(page, `${id} admin`)
-      await page.screenshot({ path: `${output}${id}-admin.png` })
+      await page.screenshot({ path: `${output}${id}-admin.png`, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] })
       await page.keyboard.press('Control+k')
       await page.locator('.chat-drawer.open').waitFor()
       assert(await page.getByRole('textbox', { name: /^(Message|Mensaje)$/ }).evaluate((el) => el === document.activeElement), 'Chat command focuses message input')
       await page.keyboard.press('Escape')
       assert.equal(await page.locator('.chat-drawer.open').count(), 0, 'Chat closes with Escape')
       assert(await page.locator('.chat-drawer').evaluate((el) => el.inert), 'Closed chat is excluded from keyboard navigation')
-      console.log(`PASS ${id}: routes, lenses, expanded table, linked roles, dialogs`)
-    } catch (error) { failures.push(`${id}: ${error.message}`); console.error(`FAIL ${failures.at(-1)}`); await page.screenshot({ path: `${output}${id}-failure.png` }) }
+      const count = accessibilityFailures.length - initialAccessibilityFailures
+      if (count) { failures.push(`${id}: ${count} views have accessibility violations; see result.json`); console.error(`FAIL ${failures.at(-1)}`) }
+      else console.log(`PASS ${id}: routes, lenses, expanded table, linked roles, dialogs`)
+    } catch (error) {
+      failures.push(`${id}: ${error.message}`)
+      console.error(`FAIL ${failures.at(-1)}`)
+      try { await page.screenshot({ path: `${output}${id}-failure.png`, timeout: 10000, mask: [page.locator('.user-row .avatar, .user-row h3, .user-row p')] }) }
+      catch { console.error(`${id}: failure screenshot unavailable; original failure retained`) }
+    }
     finally { await page.close() }
   }
 } finally { await browser.close() }
-writeFileSync(`${output}result.json`, JSON.stringify({ cases: executed, diagnosticSubset: Boolean(process.env.CAREERTWIN_GATE_QUICK || process.env.CAREERTWIN_GATE_CASE_FILTER), failures, errors }, null, 2))
+writeFileSync(`${output}result.json`, JSON.stringify({ cases: executed, diagnosticSubset: Boolean(process.env.CAREERTWIN_GATE_QUICK || process.env.CAREERTWIN_GATE_CASE_FILTER), failures, errors, accessibilityFailures }, null, 2))
 assert.equal(errors.length, 0, `Browser errors: ${errors.join(', ')}`)
 assert.equal(failures.length, 0, `${failures.length} responsive UI cases failed`)
+assert.equal(accessibilityFailures.length, 0, 'Every view must pass accessibility acceptance')

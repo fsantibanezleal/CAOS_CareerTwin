@@ -254,7 +254,7 @@ function RelationshipAtlas({ data, variant }: { data: ProfileGraphData['graph'];
         <div className="graph-alt-layout"><div className="table-scroll"><table><thead><tr><th>{t('Entity')}</th><th>{t('Type')}</th><th>{t('Connections')}</th></tr></thead><tbody>{visibleNodes.map((node) => <tr key={node.id}><td><button className="graph-table-entity" onClick={() => setSelectedId(node.id)}>{node.label}</button></td><td><span className={`entity-dot type-${node.type}`} />{t(node.type)}</td><td>{data.edges.filter((edge) => edge.source === node.id || edge.target === node.id).length}</td></tr>)}</tbody></table>{!visibleNodes.length && <EmptyState title={t('No entities match these filters')} description={t('Clear the search or entity-type filter to restore the graph universe.')} />}</div>{inspector}</div>
       ) : lens === 'matrix' ? <div className="graph-alt-layout"><GraphMatrix nodes={visibleNodes} edges={data.edges} onSelect={setSelectedId} />{inspector}</div> : (
         <div className="graph-workbench">
-        <div className="sigma-stage" role="img" aria-label={t(variant === 'profile' ? 'Interactive professional evidence network' : 'Interactive opportunity knowledge network')}>
+        <div className="sigma-stage" role="figure" aria-label={t(variant === 'profile' ? 'Interactive professional evidence network' : 'Interactive opportunity knowledge network')}>
           <SigmaContainer settings={sigmaSettings}><RelationshipGraphLoader data={data} edgeColor={graphTheme.edge} /><RelationshipGraphController query={query} type={type} selected={activeSelectedId} focusSelection={focusSelection} resetSignal={resetSignal} theme={graphTheme} onSelect={setSelectedId} /></SigmaContainer>
           <div className="graph-camera-controls"><button className="icon-button" onClick={() => setResetSignal((value) => value + 1)} aria-label={t('Fit graph to view')} title={t('Fit graph to view')}><RotateCcw /></button><button className={`icon-button ${focusSelection ? 'active' : ''}`} disabled={!activeSelectedId} aria-pressed={focusSelection} onClick={() => setFocusSelection((value) => !value)} aria-label={t('Focus selected neighborhood')} title={t('Focus selected neighborhood')}><Focus /></button></div>
           <div className="graph-legend">{types.map((item) => <button key={item} className={type === item ? 'active' : ''} aria-pressed={type === item} onClick={() => setType(type === item ? '' : item)}><i style={{ background: nodePalette()[item] ?? nodePalette().unknown }} />{t(item)}</button>)}</div>
@@ -268,6 +268,11 @@ function RelationshipAtlas({ data, variant }: { data: ProfileGraphData['graph'];
 
 export function OpportunityNetwork({ data }: { data: OpportunityGraphData['graph'] }) {
   return <RelationshipAtlas data={data} variant="opportunity" />
+}
+
+/** Inspect the seeker's evidence paths without treating an interactive graph as an image. */
+export function ProfessionalNetwork({ data }: { data: ProfileGraphData['graph'] }) {
+  return <RelationshipAtlas data={data} variant="profile" />
 }
 
 /** Explore saved-role signals, then inspect the exact roles behind a selected facet. */
