@@ -23,6 +23,9 @@ Graph search and entity-type filtering narrow visible entities. Network, Matrix 
 one metadata/typed-relationship inspector. Table has a bounded scroll region and sticky headings.
 On stacked screens selecting an entity reveals its inspector below the graph. Close selection,
 scroll back or switch lenses to regain orientation; Fit graph restores the camera.
+Node sizes are visual layout weights, not professional ratings. Inspector strength means the
+canonical skill level; evidence shows its supplied confidence. Structural root/source/chronology
+weights are never presented as measured strength or a hiring probability.
 
 ## Work in constrained screens
 
