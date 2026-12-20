@@ -30,7 +30,18 @@ connector feed evidence. GitHub tokens are supplied explicitly and stay in reque
 deployment credential is never repurposed as a seeker's connector grant. OAuth email/calendar
 connections require individually authorized, encrypted least-privilege grants.
 
-Job discovery uses documented Himalayas and Jobicy public interfaces. Search sends only explicit
+Job discovery uses three fixed-host public interfaces in one explicit search battery:
+
+| Source | Fixed source host | Coverage boundary |
+|---|---|---|
+| Get on Board | `www.getonbrd.com` | Preserve local/hybrid/remote restrictions and unknown pay units. |
+| Himalayas | `himalayas.app` | Public remote-role search, not a census of local employment. |
+| Jobicy | `jobicy.com` | Public remote-role feed with the source's supported geography filters. |
+
+The executable provider registry and this catalog agree, verified by
+`tests/test_design_provider_catalog.py`. Source-level attribution, independent failures and
+continuations remain visible; a combined result does not imply whole-market coverage.
+Search sends only explicit
 terms and supported public filters. Provider-specific coverage, geography, dates and salary units are
 shown without pretending that a remote feed covers a local market. A bounded public-memory cache is
 distinct from private saved queries and jobs. Signed, expiring workspace-bound tickets authorize
