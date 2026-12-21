@@ -10,6 +10,24 @@ permissions:
   contents: read
   security-events: write
 jobs:
+  dependency-and-secret:
+    needs: [changes, secrets, python-dependencies, node-dependencies]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preserve the required aggregate security gate
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          assert results['changes']['result'] == 'success'
+          assert results['secrets']['result'] == 'success'
+          assert all(item['result'] in ('success', 'skipped') for item in results.values())
+          PY
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
