@@ -11,6 +11,48 @@ permissions:
   security-events: write
 jobs:
   dependency-and-secret:
+    needs: [changes, secrets, python-dependencies, node-dependencies]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preserve the required aggregate security gate
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ['RESULTS'])
+          assert results['changes']['result'] == 'success'
+          assert results['secrets']['result'] == 'success'
+          assert all(item['result'] in ('success', 'skipped') for item in results.values())
+          PY
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pip: ${{ steps.scope.outputs.pip }}
+      npm: ${{ steps.scope.outputs.npm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - id: scope
+        uses: ./.github/actions/change-scope
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  python-dependencies:
+    needs: changes
+    if: needs.changes.outputs.pip == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,6 +65,13 @@ jobs:
           cache: pip
       - run: python -m pip install -e '.[dev]'
       - run: python -m pip_audit
+  node-dependencies:
+    needs: changes
+    if: needs.changes.outputs.npm == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.18.0'
@@ -32,6 +81,3 @@ jobs:
         run: npm ci --no-audit --no-fund
       - working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
