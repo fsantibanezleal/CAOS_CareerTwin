@@ -62,14 +62,38 @@ without provisioning PostgreSQL or rerunning backend contracts. Use it only when
 backend baseline and any changed backend contracts have independently valid evidence. Normal
 trunk pushes and default manual runs retain the full checks. Record the reused revision and
 targeted evidence explicitly; a frontend-only result is not a backend acceptance result.
-The full backend job reuses the same pinned PostgreSQL build cache as the container-security
-workflow; readiness, collation, migration and database contracts are still executed.
+The backend CI job is static verification only. Native pre-promotion verification retains
+readiness, collation, migration, database contracts, evaluations, coverage and representative load;
+the release container job retains empty-volume initialization and persistence verification.
 Hosted runners reuse Engine 29's native BuildKit/containerd image store for GHA caching;
 there is no redundant builder-daemon pull. The Docker driver requires Engine 28+ and the
 containerd image store for that cache backend; do not silently disable cache on older runners.
 Manual `validation_scope=backend` symmetrically runs backend/guards while reusing independently
 verified, unchanged frontend evidence. Neither scoped mode replaces the dependency/secret or
 final-image security gates. Record all reused revisions and source-tree identities.
+
+### Changed-component CI budget
+
+`scripts/ci_scope.py` routes cheap static/web checks on develop and only the affected image
+scans on main. Promotion reuses reviewed develop source evidence; it does not rerun the web
+build/unit job or CodeQL for the same promoted code. Main still runs repository guards, secret
+scanning and fresh dependency audits for runtime image changes. Image scans and SBOM generation
+retain the HIGH threshold, database initialization/persistence checks and existing BuildKit cache.
+No PostgreSQL image is built in the backend static-check job. Full backend contracts, migrations,
+collation, evaluations, representative load and coverage remain **native pre-promotion requirements**,
+run through `scripts/verify.*`; their removal from CI does not waive them (ADR-0074).
+
+Documentation-only changes skip heavy jobs but never skip secret scanning. Dependency audits
+run independently when their lock inputs change, and both refresh for a real runtime release.
+Unknown inputs, missing/zero/unreachable push bases conservatively enable all relevant checks.
+Renames/deletions use Git's changed paths. Manual scope defaults remain `all`; narrow modes reuse
+separately recorded evidence, never imply acceptance of an untested image. Container concurrency
+cancels superseded work for the same ref rather than allowing overlapping all/app/database builds.
+Frontend artifacts expire after seven days; npm, pip and image-layer caches are reused.
+
+CI-only corrections validated on the device merge to develop with `[skip ci]` and reach main with
+the next actual release, not a workflow-only deployment. The targeted scope regressions run with
+`python tests/test_ci_scope.py`; no paid workflow dispatch is needed to test path classification.
 
 Exercise malware-scanned upload through the durable worker, matching with evidence/unknown
 semantics, recommendations, artifact generation and application/calendar operations. Remove only

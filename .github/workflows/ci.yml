@@ -15,49 +15,25 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - id: scope
+        uses: ./.github/actions/change-scope
   backend:
-    if: github.event_name != 'workflow_dispatch' || inputs.validation_scope != 'frontend'
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      APP_ENV: test
-      APP_SECRET_KEY: test-secret-that-is-long-and-never-production
-      APP_CSRF_SECRET: test-csrf-that-is-long-and-never-production
-      DATABASE_URL: postgresql+psycopg://careertwin:test-only-password@localhost:5432/careertwin_test
-      LLM_DEFAULT_PROVIDER: contract
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          driver: docker
-      - name: Reuse the hardened PostgreSQL build cache
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: docker/postgres/Dockerfile
-          load: true
-          tags: careertwin-db:test
-          cache-from: type=gha,scope=postgres
-          cache-to: type=gha,mode=max,scope=postgres
-      - name: Start hardened PostgreSQL
-        run: |
-          docker run --detach --name careertwin-postgres \
-            --env POSTGRES_DB=careertwin_test \
-            --env POSTGRES_USER=careertwin \
-            --env POSTGRES_PASSWORD=test-only-password \
-            --publish 5432:5432 careertwin-db:test
-          for attempt in $(seq 1 30); do
-            # pg_isready also succeeds against the temporary bootstrap server. Wait for the
-            # entrypoint to finish that server's shutdown and hand PID 1 to the permanent one.
-            if docker logs careertwin-postgres 2>&1 | grep -q "PostgreSQL init process complete; ready for start up." \
-              && docker exec careertwin-postgres pg_isready -U careertwin -d careertwin_test \
-              && timeout 1 bash -c '</dev/tcp/127.0.0.1/5432'; then
-              exit 0
-            fi
-            sleep 2
-          done
-          docker logs careertwin-postgres
-          exit 1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.2'
@@ -65,19 +41,12 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - run: python -m ruff check backend tests evals scripts/representative-load.py benchmarks/taxonomy_retrieval.py
       - run: python -m mypy backend evals
-      - run: python -m alembic upgrade head
-      - name: Verify PostgreSQL collation and extension provenance
-        run: |
-          database_contract="$(docker exec careertwin-postgres \
-            psql -U careertwin -d careertwin_test -Atc \
-            "SELECT (datcollversion IS NOT NULL AND datcollversion = pg_database_collation_actual_version(oid))::text || '|' || (SELECT extversion FROM pg_extension WHERE extname = 'vector') FROM pg_database WHERE datname = current_database();")"
-          test "$database_contract" = "true|0.8.6"
-      - run: python -m pytest --cov --cov-report=term-missing
-      - run: python evals/agent_contract.py
-      - run: python scripts/representative-load.py
+      # Full database contracts/evaluations/load run natively before promotion (ADR-0074).
+      # The release Container lane retains the real PostgreSQL cold-start/persistence gate.
       - run: python -m pip check
   frontend:
-    if: github.event_name != 'workflow_dispatch' || inputs.validation_scope != 'backend'
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -99,6 +68,7 @@ jobs:
           name: frontend-dist
           path: frontend/dist
           if-no-files-found: error
+          retention-days: 7
 
   guards:
     runs-on: ubuntu-latest
@@ -122,3 +92,5 @@ jobs:
         run: python scripts/check_content_standards.py
       - name: CI budget, no training, trunk-only triggers (ADR-0074)
         run: python scripts/check_ci_budget.py .
+      - name: Verify changed-component policy
+        run: python tests/test_ci_scope.py

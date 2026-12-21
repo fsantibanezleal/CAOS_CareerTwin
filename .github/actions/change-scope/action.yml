@@ -1,0 +1,21 @@
+name: Changed components
+description: Conservative stdlib routing with full manual and missing-base fallbacks
+outputs:
+  backend:
+    value: ${{ steps.scope.outputs.backend }}
+  frontend:
+    value: ${{ steps.scope.outputs.frontend }}
+  pip:
+    value: ${{ steps.scope.outputs.pip }}
+  npm:
+    value: ${{ steps.scope.outputs.npm }}
+  images:
+    value: ${{ steps.scope.outputs.images }}
+  languages:
+    value: ${{ steps.scope.outputs.languages }}
+runs:
+  using: composite
+  steps:
+    - id: scope
+      shell: bash
+      run: python3 scripts/ci_scope.py
